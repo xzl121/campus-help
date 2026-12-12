@@ -3,7 +3,7 @@
 **/out/
 /day2/database-local.properties
 
-/.idea/
+**/.idea/
 /.workbuddy/
 *.log
 **/logs/
