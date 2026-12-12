@@ -38,7 +38,7 @@ Service 测试覆盖非法范围不访问工单 Mapper、第二页 offset、最�
 
 TicketPageResponse 已接入 Service 和 Controller，返回类型和测试同步更新，21 项分页相关检查均通过。总数与当前页记录数量是两个概念，不能用 result.size() 代替 COUNT(*)。真实数据库测试检查每一页的 total、page、size、items，包括最后一页和超范围空页。
 
-2026-12-09 已创建学生分页复合索引，并复查真实 EXPLAIN 与 21 项分页相关测试。创建前后计划及小数据量下的限制见 [索引分析记录](INDEX_ANALYSIS.md)。
+2026-12-09 已创建学生分页复合索引，并复查真实 EXPLAIN 与 21 项分页相关测试。创建前后计划及小数据量下的限制见 [索引分析记录](INDEX-pagination-analysis.md)。
 
 ## 工作人员处理中工单分页：Mapper 与 Service
 

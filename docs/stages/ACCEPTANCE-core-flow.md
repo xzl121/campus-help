@@ -38,6 +38,6 @@
 
 ## 后续学习
 
-2026-12-08 已接入接单、开始处理、关闭的操作记录与事务。12 项真实 MySQL 测试已验证日志参数绑定、业务事务和两线程并发接单。开始处理失败恢复 ACCEPTED，关闭失败恢复 PROCESSING，之前已提交的操作与日志保留。并发接单只有一个成功，负责人和唯一 ACCEPT 日志的操作人一致。具体说明见 DAY4.md 和 DAY5.md。
+2026-12-08 已接入接单、开始处理、关闭的操作记录与事务。12 项真实 MySQL 测试已验证日志参数绑定、业务事务和两线程并发接单。开始处理失败恢复 ACCEPTED，关闭失败恢复 PROCESSING，之前已提交的操作与日志保留。并发接单只有一个成功，负责人和唯一 ACCEPT 日志的操作人一致。具体说明见 [DAY4](DAY4-transaction-and-audit-log.md) 和 [DAY5](DAY5-concurrent-accept.md)。
 
-同日接入学生工单列表分页，默认 page=1、size=10，最大 size 为 50；现已返回包含 total、page、size、items 的分页对象。分页专项 21 项检查通过，其中 2 项使用真实 MySQL 验证翻页、总数、排序和用户隔离，其余为 Service 和 Controller 检查。空页保留正确总数，非法参数、大页码、默认值和 JSON 字段已验证，说明见 DAY6.md。
+同日接入学生工单列表分页，默认 page=1、size=10，最大 size 为 50；现已返回包含 total、page、size、items 的分页对象。分页专项 21 项检查通过，其中 2 项使用真实 MySQL 验证翻页、总数、排序和用户隔离，其余为 Service 和 Controller 检查。空页保留正确总数，非法参数、大页码、默认值和 JSON 字段已验证，说明见 [DAY6](DAY6-pagination-and-index.md)。

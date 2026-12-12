@@ -30,8 +30,8 @@
 ## 目录结构
 
 ```text
-day1/                        纯 Java 领域模型与状态机，学习记录，不属于服务运行时
-day2/                        Spring Boot 主工程
+day1/                        纯 Java 领域模型与状态机，学习记录，不参与服务运行时
+day2/                        Spring Boot 主工程（DAY2 起的所有代码都在这里）
   src/main/java/campushelp/
     web/          控制器、请求/响应对象、统一错误响应、@CurrentUserId 解析器
     ticket/       工单业务：状态枚举、权限规则、时间线组装
@@ -43,9 +43,28 @@ day2/                        Spring Boot 主工程
   src/test/java/             单元测试、MockMvc 测试、真实 MySQL 测试
   sql/                       01-04 建表与索引脚本
   run.ps1                    构建、运行、验收的统一入口
-docs/                        设计与 Git 工作流文档
+docs/
+  stages/                    按天编号的学习文档 DAY1-DAY7 与验收附录
+  GIT_WORKFLOW.md            提交约定与忽略规则
 .github/workflows/ci.yml     CI：MySQL 服务 + 全量测试 + 报告归档
 ```
+
+## 学习路线
+
+这个仓库按天推进。`day1` 是独立的纯 Java 练习，`day2` 起是同一个 Spring Boot 工程的迭代，
+所以 DAY3 之后不再新建代码目录，阶段记录统一放在 `docs/stages/`。
+
+| 阶段 | 主题 | 关键产出 |
+| --- | --- | --- |
+| [DAY1](docs/stages/DAY1-domain-model.md) | 领域模型与状态机 | 输入校验、状态流转、32 项自检 |
+| [DAY2](docs/stages/DAY2-spring-boot-and-database.md) | Spring Boot 与数据库 | 启动 Web、MyBatis 插入与回读 |
+| [DAY3](docs/stages/DAY3-auth-and-core-flow.md) | 登录、权限与核心流程 | Session + BCrypt、角色校验 |
+| [DAY4](docs/stages/DAY4-transaction-and-audit-log.md) | 操作日志与事务 | 状态与日志同事务、故障注入回滚 |
+| [DAY5](docs/stages/DAY5-concurrent-accept.md) | 并发接单 | 条件 UPDATE，两个线程一个赢家 |
+| [DAY6](docs/stages/DAY6-pagination-and-index.md) | 分页与索引 | 复合索引、真实 EXPLAIN |
+| [DAY7](docs/stages/DAY7-timeline.md) | 工单时间线 | 一对多查询、消除 N+1 |
+
+完整索引与附录见 [docs/stages](docs/stages/README.md)。
 
 ## 快速开始
 
@@ -82,7 +101,7 @@ Copy-Item day2/database-local.properties.example day2/database-local.properties
 .\day2\run.ps1 -SeedUsers
 ```
 
-种子账号仅用于本地演示，账号与口令见 [DAY3.md](day2/DAY3.md)。生产环境必须替换。
+种子账号仅用于本地演示，账号与口令见 [DAY3](docs/stages/DAY3-auth-and-core-flow.md)。生产环境必须替换。
 
 ### 5. 启动
 
