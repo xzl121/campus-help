@@ -6,4 +6,4 @@
 /.idea/
 /.workbuddy/
 *.log
-/logs/
+**/logs/

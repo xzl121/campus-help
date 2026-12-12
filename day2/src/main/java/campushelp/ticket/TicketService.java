@@ -10,6 +10,8 @@ import campushelp.persistence.TicketRow;
 import campushelp.user.UserService;
 import campushelp.web.TicketDetailResponse;
 import campushelp.web.TicketPageResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +21,8 @@ import java.util.List;
 
 @Service
 public class TicketService {
+    private static final Logger logger = LoggerFactory.getLogger(TicketService.class);
+
     private final TicketMapper ticketMapper;
     private final UserService userService;
     private final TicketLogMapper ticketLogMapper;
@@ -112,6 +116,7 @@ public class TicketService {
 
     @Transactional
     public void acceptTicket(Long ticketId, Long currentUserId) {
+        logger.debug("接单请求: ticketId={}, workerId={}", ticketId, currentUserId);
         userService.requireWorker(currentUserId);
 
         TicketRow ticket = ticketMapper.findById(ticketId);
@@ -121,6 +126,8 @@ public class TicketService {
 
         int rows = ticketMapper.acceptIfPending(ticketId, currentUserId);
         if (rows == 0) {
+            logger.warn("接单失败，工单状态已被抢占: ticketId={}, workerId={}",
+                    ticketId, currentUserId);
             throw new TicketStateException("工单状态已变化，无法接单");
         }
 
@@ -130,6 +137,8 @@ public class TicketService {
         log.setAction("ACCEPT");
         log.setCreatedAt(LocalDateTime.now());
         ticketLogMapper.insert(log);
+
+        logger.info("工单接单成功: ticketId={}, workerId={}", ticketId, currentUserId);
     }
 
     @Transactional
