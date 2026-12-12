@@ -43,7 +43,7 @@ jobs:
       - name: Write local datasource config
         run: |
           cat > day2/database-local.properties <<'PROPS'
-          spring.datasource.url=jdbc:mysql://127.0.0.1:3306/campus_help?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
+          spring.datasource.url=jdbc:mysql://127.0.0.1:3306/campus_help?useUnicode=true&characterEncoding=UTF-8&connectionTimeZone=LOCAL
           spring.datasource.username=root
           spring.datasource.password=ci-root-password
           PROPS
@@ -51,6 +51,15 @@ jobs:
       - name: Build and test with database checks
         working-directory: day2
         run: mvn -B -ntp -Dlearning.mysql.checks=true package
+
+      - name: Print failing tests
+        if: failure()
+        run: |
+          for report in day2/target/surefire-reports/*.txt; do
+            [ -e "$report" ] || continue
+            echo "===== $report"
+            head -60 "$report"
+          done
 
       - name: Upload reports
         if: always()

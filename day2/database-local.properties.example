@@ -1,4 +1,6 @@
 # Copy to database-local.properties, then enter credentials locally.
-spring.datasource.url=jdbc:mysql://localhost:3306/campus_help?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
+# connectionTimeZone=LOCAL：DATETIME 列存的是墙钟时间，不做时区换算。
+# 不要改成 serverTimezone=Asia/Shanghai——在 UTC 时区的 CI 上会让时间整体偏移 8 小时。
+spring.datasource.url=jdbc:mysql://localhost:3306/campus_help?useUnicode=true&characterEncoding=UTF-8&connectionTimeZone=LOCAL
 spring.datasource.username=YOUR_DATABASE_USERNAME
 spring.datasource.password=YOUR_DATABASE_PASSWORD
