@@ -1,0 +1,4 @@
+# Copy to database-local.properties, then enter credentials locally.
+spring.datasource.url=jdbc:mysql://localhost:3306/campus_help?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
+spring.datasource.username=YOUR_DATABASE_USERNAME
+spring.datasource.password=YOUR_DATABASE_PASSWORD

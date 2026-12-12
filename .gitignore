@@ -1,0 +1,9 @@
+/.tools/
+**/target/
+**/out/
+/day2/database-local.properties
+
+/.idea/
+/.workbuddy/
+*.log
+/logs/
