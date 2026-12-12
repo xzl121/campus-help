@@ -48,6 +48,13 @@ jobs:
           spring.datasource.password=ci-root-password
           PROPS
 
+      - name: Print environment
+        run: |
+          java -version
+          mvn -v
+          mysql -h 127.0.0.1 -P 3306 -uroot -pci-root-password \
+            -e "SELECT VERSION() AS mysql_version, @@sql_mode AS sql_mode, @@character_set_server AS charset, @@time_zone AS tz;"
+
       - name: Build and test with database checks
         working-directory: day2
         run: mvn -B -ntp -Dlearning.mysql.checks=true package
@@ -57,8 +64,11 @@ jobs:
         run: |
           for report in day2/target/surefire-reports/*.txt; do
             [ -e "$report" ] || continue
-            echo "===== $report"
-            head -60 "$report"
+            if grep -qE "FAILURE!|ERROR!" "$report"; then
+              while IFS= read -r line; do
+                echo "::error::$(echo "$line" | sed 's/%/%25/g')"
+              done < <(head -25 "$report")
+            fi
           done
 
       - name: Upload reports
