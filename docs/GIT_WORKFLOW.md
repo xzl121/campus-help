@@ -38,7 +38,7 @@ git push
 - `**/target/`、`**/out/`：构建产物
 - `**/.idea/`：IDE 配置
 - `**/logs/`、`*.log`：运行日志
-- `day2/database-local.properties`：含真实数据库口令
+- `server/database-local.properties`：含真实数据库口令
 
 ## 首次推送
 

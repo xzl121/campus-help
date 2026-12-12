@@ -1,7 +1,7 @@
 # 学习阶段索引
 
 按天推进，每份文档是当天的目标、任务、验收命令与复盘问题。
-代码位置固定：`day1` 是纯 Java，`day2` 起都在 `day2/` 这个 Spring Boot 工程里。
+代码位置固定：`java-basics` 是纯 Java，`server` 起都在 `server/` 这个 Spring Boot 工程里。
 
 | 阶段 | 主题 | 关键产出 |
 | --- | --- | --- |

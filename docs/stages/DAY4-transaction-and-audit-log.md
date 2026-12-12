@@ -52,8 +52,8 @@ TicketLogMapperTest 使用测试自身的事务验证参数绑定。新增 Ticke
 以下命令由助手执行即可，学员重点完成业务代码和理解失败场景。
 
 ```powershell
-.\day2\run.ps1 -CheckLogs -PackageOnly
-.\day2\run.ps1 -PackageOnly
+.\server\run.ps1 -CheckLogs -PackageOnly
+.\server\run.ps1 -PackageOnly
 ```
 
 第一条运行日志 Mapper 的 1 项数据库测试及 Service 的 11 项业务事务与并发测试，合计 12 项，已验证通过。第二条运行普通单元测试，数据库测试默认跳过；接入分页后普通单元测试增加为 27 项。分页专项验证见 [DAY6](DAY6-pagination-and-index.md)。

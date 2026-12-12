@@ -30,8 +30,8 @@
 ## 目录结构
 
 ```text
-day1/                        纯 Java 领域模型与状态机，学习记录，不参与服务运行时
-day2/                        Spring Boot 主工程（DAY2 起的所有代码都在这里）
+java-basics/                        纯 Java 领域模型与状态机，学习记录，不参与服务运行时
+server/                        Spring Boot 主工程（DAY2 起的所有代码都在这里）
   src/main/java/campushelp/
     web/          控制器、请求/响应对象、统一错误响应、@CurrentUserId 解析器
     ticket/       工单业务：状态枚举、权限规则、时间线组装
@@ -51,7 +51,7 @@ docs/
 
 ## 学习路线
 
-这个仓库按天推进。`day1` 是独立的纯 Java 练习，`day2` 起是同一个 Spring Boot 工程的迭代，
+这个仓库按天推进。`java-basics` 是独立的纯 Java 练习，`server` 起是同一个 Spring Boot 工程的迭代，
 所以 DAY3 之后不再新建代码目录，阶段记录统一放在 `docs/stages/`。
 
 | 阶段 | 主题 | 关键产出 |
@@ -79,10 +79,10 @@ docs/
 按顺序执行。`04` 只需一次，重复执行会因索引同名报错。
 
 ```sql
-source day2/sql/01-ticket.sql;
-source day2/sql/02-app-user.sql;
-source day2/sql/03-ticket-log.sql;
-source day2/sql/04-ticket-student-index.sql;
+source server/sql/01-ticket.sql;
+source server/sql/02-app-user.sql;
+source server/sql/03-ticket-log.sql;
+source server/sql/04-ticket-student-index.sql;
 ```
 
 Spring Session 的两张表由应用启动时自动创建（`spring.session.jdbc.initialize-schema=always`）。
@@ -90,7 +90,7 @@ Spring Session 的两张表由应用启动时自动创建（`spring.session.jdbc
 ### 3. 配置数据库连接
 
 ```powershell
-Copy-Item day2/database-local.properties.example day2/database-local.properties
+Copy-Item server/database-local.properties.example server/database-local.properties
 ```
 
 在副本里填写本机账号密码。该文件已被 `.gitignore` 排除，**不要提交**。
@@ -98,7 +98,7 @@ Copy-Item day2/database-local.properties.example day2/database-local.properties
 ### 4. 生成种子账号
 
 ```powershell
-.\day2\run.ps1 -SeedUsers
+.\server\run.ps1 -SeedUsers
 ```
 
 种子账号仅用于本地演示，账号与口令见 [DAY3](docs/stages/DAY3-auth-and-core-flow.md)。生产环境必须替换。
@@ -106,8 +106,8 @@ Copy-Item day2/database-local.properties.example day2/database-local.properties
 ### 5. 启动
 
 ```powershell
-.\day2\run.ps1              # 默认 8080，profile 固定为 mysql
-.\day2\run.ps1 -Port 8081
+.\server\run.ps1              # 默认 8080，profile 固定为 mysql
+.\server\run.ps1 -Port 8081
 ```
 
 所有控制器都依赖数据源，**未配置数据库时应用会直接启动失败**，这是预期行为。
@@ -159,17 +159,17 @@ PENDING ──accept──> ACCEPTED ──start──> PROCESSING ──close�
 ## 测试
 
 ```powershell
-.\day2\run.ps1 -PackageOnly                       # 单元测试，数据库测试自动跳过
-.\day2\run.ps1 -CheckPaging -PackageOnly          # 分页专项
-.\day2\run.ps1 -CheckLogs -PackageOnly            # 事务与并发接单
-.\day2\run.ps1 -CheckTimeline -PackageOnly        # 时间线
-.\day2\run.ps1 -CheckInsert -CheckUsers -PackageOnly   # Mapper 与账号
+.\server\run.ps1 -PackageOnly                       # 单元测试，数据库测试自动跳过
+.\server\run.ps1 -CheckPaging -PackageOnly          # 分页专项
+.\server\run.ps1 -CheckLogs -PackageOnly            # 事务与并发接单
+.\server\run.ps1 -CheckTimeline -PackageOnly        # 时间线
+.\server\run.ps1 -CheckInsert -CheckUsers -PackageOnly   # Mapper 与账号
 ```
 
 真实 MySQL 测试在事务中执行并回滚，不污染学习数据。
 
 **当前状态：84 项全部通过**（单元 / MockMvc / 真实 MySQL），行覆盖 65.2%，其中
-`TicketService` 行覆盖 98%、`UserService` 77%。覆盖率报告生成在 `day2/target/site/jacoco/`。
+`TicketService` 行覆盖 98%、`UserService` 77%。覆盖率报告生成在 `server/target/site/jacoco/`。
 
 ## 设计要点
 
@@ -190,7 +190,7 @@ PENDING ──accept──> ACCEPTED ──start──> PROCESSING ──close�
 - 分页使用 `LIMIT ... OFFSET`，数据量增大后深分页会变慢，尚未改为游标分页。
 - 防 CSRF 仅依靠 `SameSite=Strict` 与 `HttpOnly`，未引入 CSRF Token。
 - 没有密码重置、账号审计与工单附件。
-- `day1/` 是学习记录，不参与服务运行时。
+- `java-basics/` 是学习记录，不参与服务运行时。
 
 ## 许可
 

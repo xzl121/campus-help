@@ -23,7 +23,7 @@ GET /tickets/me?page=1&size=10。省略参数时默认第 1 页、每页 10 条�
 ## 验证
 
 ```powershell
-.\day2\run.ps1 -CheckPaging -PackageOnly
+.\server\run.ps1 -CheckPaging -PackageOnly
 ```
 
 2026-12-10 最新验证通过 34 项检查：TicketServiceTest 20 项，TicketPaginationControllerTest 10 项，TicketPaginationTest 4 项。Controller 测试包含学生分页 4 项和工作人员分页 6 项。
@@ -54,4 +54,4 @@ TicketPageResponse 已接入 Service 和 Controller，返回类型和测试同�
 
 返回 TicketPageResponse（total、page、size、items）。未登录由 Service 拒绝并映射为 401；非工作人员为 403；非法分页范围或非数字参数为 400。没有符合条件的数据时返回 200 和空 items 数组；超范围空页保留真实 total。
 
-新增 6 项 MockMvc 检查，验证默认参数与 Session 身份、显式分页与空页 JSON、未登录、角色不符、非法范围和非数字参数。MockMvc 测试使用模拟 Service，验证 HTTP 参数绑定、响应和异常映射；实际查询和隔离由独立的真实 MySQL 分页测试验证。执行 .\day2\run.ps1 -CheckPaging -PackageOnly 后 34 项通过，0 失败、0 错误、0 跳过，构建成功。
+新增 6 项 MockMvc 检查，验证默认参数与 Session 身份、显式分页与空页 JSON、未登录、角色不符、非法范围和非数字参数。MockMvc 测试使用模拟 Service，验证 HTTP 参数绑定、响应和异常映射；实际查询和隔离由独立的真实 MySQL 分页测试验证。执行 .\server\run.ps1 -CheckPaging -PackageOnly 后 34 项通过，0 失败、0 错误、0 跳过，构建成功。

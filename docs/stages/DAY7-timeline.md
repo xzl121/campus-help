@@ -196,7 +196,7 @@ verify(ticketLogMapper, times(1)).countLogsByTicketIds(anyList());
 三处"请你写"的代码与测试已全部落地，`run.ps1` 已接入开关：
 
 ```powershell
-.\day2\run.ps1 -CheckTimeline -PackageOnly
+.\server\run.ps1 -CheckTimeline -PackageOnly
 ```
 
 | 测试类 | 项数 | 覆盖 |

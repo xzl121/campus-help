@@ -7,7 +7,7 @@
 3. 实现插入和按编号查询的 Mapper，验证主键回填和字段映射。
 4. 重启应用后再次查询，确认数据保留。
 
-第一天的业务代码仍在 day1。已有用于连接检查的 DatabaseProbeMapper；工单插入和按编号查询的 SQL 已补入 TicketMapper，测试命令见下方。
+第一天的业务代码仍在 java-basics。已有用于连接检查的 DatabaseProbeMapper；工单插入和按编号查询的 SQL 已补入 TicketMapper，测试命令见下方。
 
 ## 工具与版本
 
@@ -28,7 +28,7 @@
 在仓库根目录执行：
 
 ```powershell
-.\day2\run.ps1
+.\server\run.ps1
 ```
 
 预期 HTTP 401 与统一错误体：
@@ -42,13 +42,13 @@
 Ctrl+C 停止应用。需要更换端口时：
 
 ```powershell
-.\day2\run.ps1 -Port 8081
+.\server\run.ps1 -Port 8081
 ```
 
 只编译打包、不启动：
 
 ```powershell
-.\day2\run.ps1 -PackageOnly
+.\server\run.ps1 -PackageOnly
 ```
 
 ## 数据库连接准备
@@ -60,7 +60,7 @@ Ctrl+C 停止应用。需要更换端口时：
 mysql 配置的启动命令（完成数据库准备后使用）：
 
 ```powershell
-.\day2\run.ps1 -Profile mysql
+.\server\run.ps1 -Profile mysql
 ```
 
 ## 第二个检查点：真实连接与建表
@@ -82,7 +82,7 @@ SQL 脚本由学习者确认并执行，应用不自动建库或建表。当前�
 密码在客户端提示时输入。在 MySQL 提示符中执行：
 
 ```sql
-source day2/sql/01-ticket.sql;
+source server/sql/01-ticket.sql;
 ```
 
 连接检查仍不代表工单插入、主键回填和查询映射正确，这些是下一个检查点。
@@ -109,7 +109,7 @@ int 返回值表示受影响行数，不是生成的工单编号。编号在 tic
 补好 insert SQL 后，在项目根目录运行：
 
 ```powershell
-.\day2\run.ps1 -CheckInsert -PackageOnly
+.\server\run.ps1 -CheckInsert -PackageOnly
 ```
 
 此命令启用 TicketMapperInsertTest，连接本地 MySQL 验证影响行数、自增编号回填及实际保存的字段。另一个测试插入两条不同工单，再按各自编号查询并核对八个字段。测试数据在测试事务结束时回滚；自增编号可能因此出现空缺，不需要重置。
@@ -123,7 +123,7 @@ int 返回值表示受影响行数，不是生成的工单编号。编号在 tic
 先运行：
 
 ```powershell
-.\day2\run.ps1 -Profile mysql -Persistence create
+.\server\run.ps1 -Profile mysql -Persistence create
 ```
 
 该命令会新增一条学习样例，并打印 `INSERTED_TICKET_ID=实际编号` 和进程号，随后结束。事务在方法正常返回时提交，样例保留在数据库。每次运行 create 都会新增一条样例。
@@ -131,7 +131,7 @@ int 返回值表示受影响行数，不是生成的工单编号。编号在 tic
 等待命令成功结束、PowerShell 提示符重新出现后，用刚才的编号运行：
 
 ```powershell
-.\day2\run.ps1 -Profile mysql -Persistence read -TicketId 这里替换成实际编号
+.\server\run.ps1 -Profile mysql -Persistence read -TicketId 这里替换成实际编号
 ```
 
 第二个进程应打印不同的进程号，并输出 `PERSISTENCE_READ=PASSED`。read 只查询指定样例，不重复插入。

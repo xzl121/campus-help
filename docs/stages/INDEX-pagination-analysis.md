@@ -33,7 +33,7 @@ possible_keys 是候选索引，key 才是实际选择的索引。分页查询�
 在项目根目录运行以下只读检查，不输出本地数据库账号密码：
 
 ```powershell
-& 'C:\Program Files\Java\jdk-21\bin\java.exe' --class-path '.tools/m2/com/mysql/mysql-connector-j/8.4.0/mysql-connector-j-8.4.0.jar' 'day2/tools/ExplainStudentTicketQuery.java' 'day2/database-local.properties' '1001'
+& 'C:\Program Files\Java\jdk-21\bin\java.exe' --class-path '.tools/m2/com/mysql/mysql-connector-j/8.4.0/mysql-connector-j-8.4.0.jar' 'server/tools/ExplainStudentTicketQuery.java' 'server/database-local.properties' '1001'
 ```
 
 该工具默认只读。显式追加 --create-index 会先检查同名索引列顺序，再按需创建本节唯一指定的索引；已存在且列顺序正确时直接复用。
@@ -44,4 +44,4 @@ possible_keys 是候选索引，key 才是实际选择的索引。分页查询�
 
 ## 创建索引后的功能验证
 
-2026-12-09 执行 .\day2\run.ps1 -CheckPaging -PackageOnly：21 项测试通过，0 失败、0 错误、0 跳过，构建成功。其中 2 项真实 MySQL 测试检查分页顺序、总数、空页和学生数据隔离；其余为 Service 与 Controller 测试。
+2026-12-09 执行 .\server\run.ps1 -CheckPaging -PackageOnly：21 项测试通过，0 失败、0 错误、0 跳过，构建成功。其中 2 项真实 MySQL 测试检查分页顺序、总数、空页和学生数据隔离；其余为 Service 与 Controller 测试。

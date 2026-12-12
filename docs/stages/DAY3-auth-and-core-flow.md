@@ -2,10 +2,10 @@
 
 ## 检查点一：测试账号与密码哈希
 
-项目继续使用 day2 下的 Maven 模块。PasswordConfig 提供 BCryptPasswordEncoder Bean。
+项目继续使用 server 下的 Maven 模块。PasswordConfig 提供 BCryptPasswordEncoder Bean。
 
 ```powershell
-.\day2\run.ps1 -Profile mysql -SeedUsers
+.\server\run.ps1 -Profile mysql -SeedUsers
 ```
 
 仅显式传入 -SeedUsers 时执行测试账号初始化，命令完成后自动结束。
@@ -26,7 +26,7 @@
 UserMapper 中已补入参数化账号查询。运行查询验收：
 
 ```powershell
-.\day2\run.ps1 -CheckUsers -PackageOnly
+.\server\run.ps1 -CheckUsers -PackageOnly
 ```
 
 该检查读取已预置的 student01、worker01，并查询一个不存在的账号。验证账号过滤、角色枚举、密码哈希映射和无结果时返回 null。
@@ -42,7 +42,7 @@ Mapper 负责取数据，Service 验证密码、角色、工单归属和业务�
 在项目根目录启动使用 MySQL 的应用，默认端口为 8080：
 
 ```powershell
-.\day2\run.ps1 -Profile mysql
+.\server\run.ps1 -Profile mysql
 ```
 
 | 方法与路径 | 用途 | 成功状态码 |
@@ -106,13 +106,13 @@ PENDING → ACCEPTED → PROCESSING → CLOSED
 运行普通单元测试并打包；数据库测试默认跳过：
 
 ```powershell
-.\day2\run.ps1 -PackageOnly
+.\server\run.ps1 -PackageOnly
 ```
 
 运行两个 Mapper 测试类，验证真实 MySQL 查询、插入、接单、开始处理和关闭：
 
 ```powershell
-.\day2\run.ps1 -CheckInsert -CheckUsers -PackageOnly
+.\server\run.ps1 -CheckInsert -CheckUsers -PackageOnly
 ```
 
 该带开关的命令只选择两个 Mapper 测试类，普通单元测试需用上一条命令运行。工单数据库测试使用新建的数据，并在测试结束后回滚；账号查询测试只读取预置账号。

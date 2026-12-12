@@ -41,7 +41,7 @@ Service 只在更新成功后写 ACCEPT 日志，失败的事务不产生成功�
 ## 运行
 
 ```powershell
-.\day2\run.ps1 -CheckLogs -PackageOnly
+.\server\run.ps1 -CheckLogs -PackageOnly
 ```
 
 当前共运行 12 项数据库测试：日志 Mapper 1 项、业务事务与并发 11 项，均通过。命令由助手执行，学员重点理解任务提交、等待结果、起跑门及 SQL 条件的作用。

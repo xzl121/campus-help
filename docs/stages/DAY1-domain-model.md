@@ -30,10 +30,10 @@
 在项目根目录 D:\Help_me_find_work 的 PowerShell 中执行：
 
 ```powershell
-.\day1\run.ps1
+.\java-basics\run.ps1
 ```
 
-也可以在 IDE 中将 day1/src 标记为源码目录，再运行 campushelp.Main。
+也可以在 IDE 中将 java-basics/src 标记为源码目录，再运行 campushelp.Main。
 
 运行 Main 可以观察正常工单的初始字段。
 
@@ -55,7 +55,7 @@ Main 的打印结果用于初步观察，不代替后续自动化断言测试。
 运行不依赖外部测试库的自动化检查：
 
 ```powershell
-.\day1\run.ps1 -MainClass campushelp.TicketCreationChecks
+.\java-basics\run.ps1 -MainClass campushelp.TicketCreationChecks
 ```
 
 检查 null、空字符串、纯空格、51 字符被拒绝，50 字符被接受；同时检查标题去空格、初始状态、初始负责人和创建时间。共 9 项，全部通过时输出 `All 9 creation checks passed.`。
@@ -67,7 +67,7 @@ Main 的打印结果用于初步观察，不代替后续自动化断言测试。
 实现 accept(Long workerId) 后运行：
 
 ```powershell
-.\day1\run.ps1 -MainClass campushelp.TicketAcceptChecks
+.\java-basics\run.ps1 -MainClass campushelp.TicketAcceptChecks
 ```
 
 共 8 个场景：正常编号、最小合法编号、最大合法编号，null/0/负数非法编号，以及同人重复接单和他人重复接单。失败场景同时验证状态和负责人保持不变。
@@ -77,7 +77,7 @@ Main 的打印结果用于初步观察，不代替后续自动化断言测试。
 ## 第一天完整代码验收
 
 ```powershell
-.\day1\run.ps1 -MainClass campushelp.Day1Checks
+.\java-basics\run.ps1 -MainClass campushelp.Day1Checks
 ```
 
 执行 9 个构造场景、8 个接单场景、2 个处理权限场景、13 个完整流程及状态边界场景。全部通过时输出 `Day 1: all 32 scenarios passed.`。

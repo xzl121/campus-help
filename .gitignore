@@ -1,7 +1,7 @@
 /.tools/
 **/target/
 **/out/
-/day2/database-local.properties
+**/database-local.properties
 
 **/.idea/
 /.workbuddy/
