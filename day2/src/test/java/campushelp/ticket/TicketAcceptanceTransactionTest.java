@@ -3,9 +3,11 @@ package campushelp.ticket;
 import campushelp.exception.TicketForbiddenException;
 import campushelp.exception.TicketStateException;
 import campushelp.persistence.TicketLogMapper;
+import campushelp.persistence.TicketLogRow;
 import campushelp.persistence.TicketMapper;
 import campushelp.persistence.TicketRow;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -284,12 +286,21 @@ class TicketAcceptanceTransactionTest {
         TicketLogMapper transactionTestLogMapper(
                 @Qualifier("ticketLogMapper") TicketLogMapper realMapper,
                 @Qualifier("logFailureSwitch") AtomicBoolean failureSwitch) {
-            return log -> {
-                int rows = realMapper.insert(log);
-                if (failureSwitch.get()) {
-                    throw new IllegalStateException("Simulated failure after the real log insert");
+            // TicketLogMapper 现在有两个方法，lambda 不再成立，改为匿名类委托真实 Mapper。
+            return new TicketLogMapper() {
+                @Override
+                public int insert(TicketLogRow log) {
+                    int rows = realMapper.insert(log);
+                    if (failureSwitch.get()) {
+                        throw new IllegalStateException("Simulated failure after the real log insert");
+                    }
+                    return rows;
                 }
-                return rows;
+
+                @Override
+                public List<TicketLogRow> findLogsByTicketId(Long ticketId) {
+                    return realMapper.findLogsByTicketId(ticketId);
+                }
             };
         }
     }

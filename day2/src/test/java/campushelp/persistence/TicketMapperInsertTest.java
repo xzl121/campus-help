@@ -104,7 +104,7 @@ class TicketMapperInsertTest {
         assertEquals(2001L, ((Number) stored.get("assignee_id")).longValue());
         assertSameFields(unrelated, mapper.findById(unrelated.getId()));
 
-        var pending = mapper.findPending();
+        var pending = mapper.findPendingPage(0, 100);
         assertTrue(pending.stream().noneMatch(ticket -> target.getId().equals(ticket.getId())));
         assertTrue(pending.stream().anyMatch(ticket -> unrelated.getId().equals(ticket.getId())));
     }

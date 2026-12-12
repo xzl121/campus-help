@@ -52,8 +52,9 @@ Mapper 负责取数据，Service 验证密码、角色、工单归属和业务�
 | POST /auth/logout | 使当前 Session 失效 | 200 |
 | POST /tickets | 学生提交 title、description、location，返回生成的 id | 201 |
 | GET /tickets/me | 学生查看自己的工单分页列表，默认 page=1、size=10，size 最大 50 | 200 |
-| GET /tickets/{ticketId} | 学生查看自己的工单详情 | 200 |
-| GET /tickets/pending | 工作人员查看待接单列表，较早提交的排在前面 | 200 |
+| GET /tickets/{ticketId} | 查看工单详情，按"参与者可见"判权 | 200 |
+| GET /tickets/{ticketId}/timeline | 查看工单与全部操作日志，按"参与者可见"判权 | 200 |
+| GET /tickets/pending | 工作人员查看待接单分页列表，默认 page=1、size=10、FIFO 排序 | 200 |
 | POST /tickets/{ticketId}/accept | 工作人员接单 | 204 |
 | POST /tickets/{ticketId}/start | 负责人开始处理 | 204 |
 | POST /tickets/{ticketId}/close | 负责人关闭工单 | 204 |

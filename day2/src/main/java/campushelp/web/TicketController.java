@@ -13,8 +13,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/tickets")
 public class TicketController {
@@ -60,9 +58,12 @@ public class TicketController {
     }
 
     @GetMapping("/pending")
-    public List<TicketDetailResponse> pendingTickets(HttpSession session) {
+    public TicketPageResponse pendingTickets(
+            HttpSession session,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
         Long currentUserId = (Long) session.getAttribute("userId");
-        return ticketService.listPendingForWorker(currentUserId);
+        return ticketService.listPendingForWorker(currentUserId, page, size);
     }
 
     @PostMapping("/{ticketId}/accept")
@@ -97,6 +98,14 @@ public class TicketController {
             @PathVariable("ticketId") Long ticketId,
             HttpSession session) {
         Long currentUserId = (Long) session.getAttribute("userId");
-        return ticketService.getDetailForStudent(ticketId, currentUserId);
+        return ticketService.getDetail(ticketId, currentUserId);
+    }
+
+    @GetMapping("/{ticketId}/timeline")
+    public TicketTimelineResponse timeline(
+            @PathVariable("ticketId") Long ticketId,
+            HttpSession session) {
+        Long currentUserId = (Long) session.getAttribute("userId");
+        return ticketService.getTimeline(ticketId, currentUserId);
     }
 }

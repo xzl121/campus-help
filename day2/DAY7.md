@@ -191,13 +191,48 @@ verify(ticketLogMapper, times(1)).countLogsByTicketIds(anyList());
 4. 如果一个课程设计里有 100 个学生、每人 20 张工单，用 N+1 写法渲染一页 10 条，SQL 次数是多少？改成批量后是多少？
 5. 为什么"待接单列表必须让非负责人的工作人员看到工单详情"，而"处理中的工单不允许其他工作人员看"？
 
-## 验收方式
+## 验收结果：2026-12-12 已完成
 
-本阶段的自动化检查尚未接入 run.ps1。你写完上面标了"请你写"的三处之后，由助手补充：
+三处"请你写"的代码与测试已全部落地，`run.ps1` 已接入开关：
 
-- `TicketTimelineControllerTest`：MockMvc 验证 200 结构、401、403、404、JSON 字段名
-- `TicketTimelineServiceTest`：Mockito 验证权限矩阵六种情况，以及 N+1 的 SQL 次数
-- `TicketTimelineTest`：真实 MySQL 验证日志顺序、同微秒排序、数据隔离，结束后回滚
-- run.ps1 增加 `-CheckTimeline` 开关
+```powershell
+.\day2\run.ps1 -CheckTimeline -PackageOnly
+```
 
-在此之前，可以先用真实请求手工验证：登录 → 创建工单 → 接单 → 开始处理 → 关闭 → 请求 timeline，确认三条日志顺序正确。
+| 测试类 | 项数 | 覆盖 |
+| --- | --- | --- |
+| TicketTimelineServiceTest | 12 | 权限矩阵七种情况、日志顺序映射、批量查询去重、待接单分页 |
+| TicketTimelineTest | 4 | 真实 MySQL：三条日志顺序、操作人账号翻译、他人不可见、FIFO 分页 |
+| TicketTimelineControllerTest | 6 | 200 JSON 结构、401、403、404、分页对象、非法范围 |
+
+全量回归 **84 项通过**（原有 62 项 + 本阶段 22 项），0 失败、0 错误、0 跳过。
+
+真实 HTTP 端到端（端口 18082）：
+
+1. student01 登录 → 创建工单 114 → worker01 接单、开始处理、关闭，三次均返回 204。
+2. `GET /tickets/114/timeline` 返回状态 CLOSED、负责人 2001，三条日志依次为
+   ACCEPT → START → CLOSE，`operatorAccount` 已由批量查询翻译为 `worker01`。
+3. 未登录返回 401；student02 读他人工单返回 403；不存在工单返回 404。
+4. `GET /tickets/pending?page=1&size=3` 返回 `{total,page,size,items}`，FIFO 顺序正确。
+
+### 与设计稿的偏差（诚实记录）
+
+- **N+1 的落点改了**：原稿想在列表里加 `logCount`，但那需要改动 `TicketPageResponse`
+  的泛型结构，会波及 34 项既有测试。真实需求出现在时间线上——日志要显示操作人账号而非编号，
+  逐条查用户就是 N+1。因此把批量查询放在 `UserService.findAccountsByIds`，
+  断言为 `verify(userService, times(1)).findAccountsByIds(...)`，列表响应保持原样。
+- **`countByTicketId` / `countLogsByTicketIds` 未实现**：没有对应的真实业务需求，
+  为避免造一个只被测试使用的死方法，改为上述方案。
+- **`findPending` 已删除**，替换为 `findPendingPage` + `countPending`；唯一的旧调用点
+  `TicketMapperInsertTest` 同步改为 `findPendingPage(0, 100)`。
+- **`TicketLogMapper` 不能再被 lambda 实现**（方法从 1 个变 2 个），
+  `TicketAcceptanceTransactionTest` 的故障注入改为匿名类委托真实 Mapper。
+
+### 仍然存在、本阶段不处理的
+
+1. 权限先查存在性（404）再判归属（403），已登录用户可据此枚举工单编号是否存在。
+   对外接口应统一返回 404。
+2. 工单状态仍是字符串字面量（`'PENDING'` 等散落在 SQL 与 Java 中，共 58 处），未枚举化。
+3. 待接单分页的 `total` 是全局 PENDING 数，不按工作人员维度过滤——业务上正确，
+   但数据量大时 `COUNT(*)` 会变慢。
+

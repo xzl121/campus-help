@@ -10,7 +10,8 @@ param(
     [switch]$SeedUsers,
     [switch]$CheckUsers,
     [switch]$CheckLogs,
-    [switch]$CheckPaging
+    [switch]$CheckPaging,
+    [switch]$CheckTimeline
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,7 +41,7 @@ if (!(Test-Path -LiteralPath $mavenPath)) {
 if (!(Test-Path -LiteralPath $javaPath)) {
     throw 'JDK 21 was not found at Program Files/Java/jdk-21. Update taskJavaHome in this script to your JDK 21 directory.'
 }
-if (($Profile -eq 'mysql' -and !$PackageOnly) -or $CheckInsert -or $CheckUsers -or $CheckLogs -or $CheckPaging) {
+if (($Profile -eq 'mysql' -and !$PackageOnly) -or $CheckInsert -or $CheckUsers -or $CheckLogs -or $CheckPaging -or $CheckTimeline) {
     $localConfiguration = Join-Path $PSScriptRoot 'database-local.properties'
     if (!(Test-Path -LiteralPath $localConfiguration)) {
         throw 'Copy database-local.properties.example to database-local.properties and configure credentials locally first.'
@@ -57,6 +58,7 @@ try {
     if ($CheckUsers) { $databaseTests += 'UserMapperTest' }
     if ($CheckLogs) { $databaseTests += @('TicketLogMapperTest', 'TicketAcceptanceTransactionTest') }
     if ($CheckPaging) { $databaseTests += @('TicketPaginationTest', 'TicketServiceTest', 'TicketPaginationControllerTest') }
+    if ($CheckTimeline) { $databaseTests += @('TicketTimelineTest', 'TicketTimelineServiceTest', 'TicketTimelineControllerTest') }
     if ($databaseTests.Count -gt 0) {
         $testNames = $databaseTests -join ','
         $buildArguments += @('-Dlearning.mysql.checks=true', "-Dtest=$testNames")

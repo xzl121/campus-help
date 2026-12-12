@@ -3,13 +3,16 @@ package campushelp.ticket;
 import campushelp.exception.TicketForbiddenException;
 import campushelp.exception.TicketNotFoundException;
 import campushelp.exception.TicketStateException;
-import campushelp.persistence.TicketMapper;
+import campushelp.persistence.AppUserRow;
 import campushelp.persistence.TicketLogMapper;
 import campushelp.persistence.TicketLogRow;
+import campushelp.persistence.TicketMapper;
 import campushelp.persistence.TicketRow;
+import campushelp.user.Role;
 import campushelp.user.UserService;
 import campushelp.web.TicketDetailResponse;
 import campushelp.web.TicketPageResponse;
+import campushelp.web.TicketTimelineResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -18,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class TicketService {
@@ -48,22 +52,40 @@ public class TicketService {
         ticket.setCreatedAt(LocalDateTime.now());
 
         ticketMapper.insert(ticket);
+        logger.info("工单创建成功: ticketId={}, studentId={}", ticket.getId(), currentUserId);
         return ticket.getId();
     }
 
-    public TicketDetailResponse getDetailForStudent(Long ticketId, Long currentUserId) {
-        userService.requireStudent(currentUserId);
+    /**
+     * 工单详情，按"参与者可见"规则判权。
+     * 方法名不再绑定角色：学生与工作人员走同一套规则。
+     */
+    public TicketDetailResponse getDetail(Long ticketId, Long currentUserId) {
+        return toDetailResponse(loadVisibleTicket(ticketId, currentUserId));
+    }
 
-        TicketRow ticket = ticketMapper.findById(ticketId);
-        if (ticket == null) {
-            throw new TicketNotFoundException("工单不存在");
+    /**
+     * 工单时间线：工单详情 + 全部操作日志，日志按发生顺序排列。
+     * 操作人账号通过一次批量查询补齐，避免每条日志查一次用户（N+1）。
+     */
+    @Transactional(readOnly = true)
+    public TicketTimelineResponse getTimeline(Long ticketId, Long currentUserId) {
+        TicketRow ticket = loadVisibleTicket(ticketId, currentUserId);
+        List<TicketLogRow> entries = ticketLogMapper.findLogsByTicketId(ticketId);
+        Map<Long, String> operatorAccounts = loadOperatorAccounts(entries);
+
+        List<TicketTimelineResponse.LogItem> items = new ArrayList<>(entries.size());
+        for (TicketLogRow entry : entries) {
+            items.add(new TicketTimelineResponse.LogItem(
+                    entry.getId(),
+                    entry.getOperatorId(),
+                    operatorAccounts.get(entry.getOperatorId()),
+                    entry.getAction(),
+                    entry.getCreatedAt()
+            ));
         }
 
-        if (!ticket.getStudentId().equals(currentUserId)) {
-            throw new TicketForbiddenException("只能查看自己的工单");
-        }
-
-        return toDetailResponse(ticket);
+        return new TicketTimelineResponse(toDetailResponse(ticket), items);
     }
 
     @Transactional(readOnly = true)
@@ -73,14 +95,7 @@ public class TicketService {
         long total = ticketMapper.countByStudentId(currentUserId);
 
         List<TicketRow> tickets = ticketMapper.findByStudentId(currentUserId, offset, size);
-        List<TicketDetailResponse> result = new ArrayList<>();
-
-        for (TicketRow ticket : tickets) {
-            TicketDetailResponse response = toDetailResponse(ticket);
-            result.add(response);
-        }
-
-        return new TicketPageResponse(total, page, size, result);
+        return new TicketPageResponse(total, page, size, toDetailResponses(tickets));
     }
 
     @Transactional(readOnly = true)
@@ -91,27 +106,17 @@ public class TicketService {
 
         List<TicketRow> tickets =
                 ticketMapper.findProcessingByWorkerId(currentUserId, offset, size);
-        List<TicketDetailResponse> result = new ArrayList<>();
-
-        for (TicketRow ticket : tickets) {
-            result.add(toDetailResponse(ticket));
-        }
-
-        return new TicketPageResponse(total, page, size, result);
+        return new TicketPageResponse(total, page, size, toDetailResponses(tickets));
     }
 
-    public List<TicketDetailResponse> listPendingForWorker(Long currentUserId) {
+    @Transactional(readOnly = true)
+    public TicketPageResponse listPendingForWorker(Long currentUserId, int page, int size) {
         userService.requireWorker(currentUserId);
+        long offset = calculateOffset(page, size);
+        long total = ticketMapper.countPending();
 
-        List<TicketRow> tickets = ticketMapper.findPending();
-        List<TicketDetailResponse> result = new ArrayList<>();
-
-        for (TicketRow ticket : tickets) {
-            TicketDetailResponse response = toDetailResponse(ticket);
-            result.add(response);
-        }
-
-        return result;
+        List<TicketRow> tickets = ticketMapper.findPendingPage(offset, size);
+        return new TicketPageResponse(total, page, size, toDetailResponses(tickets));
     }
 
     @Transactional
@@ -131,13 +136,7 @@ public class TicketService {
             throw new TicketStateException("工单状态已变化，无法接单");
         }
 
-        TicketLogRow log = new TicketLogRow();
-        log.setTicketId(ticketId);
-        log.setOperatorId(currentUserId);
-        log.setAction("ACCEPT");
-        log.setCreatedAt(LocalDateTime.now());
-        ticketLogMapper.insert(log);
-
+        writeLog(ticketId, currentUserId, "ACCEPT");
         logger.info("工单接单成功: ticketId={}, workerId={}", ticketId, currentUserId);
     }
 
@@ -156,15 +155,13 @@ public class TicketService {
 
         int rows = ticketMapper.startIfAccepted(ticketId, currentUserId);
         if (rows == 0) {
+            logger.warn("开始处理失败，状态不满足: ticketId={}, workerId={}",
+                    ticketId, currentUserId);
             throw new TicketStateException("只有已接单的工单才能开始处理");
         }
 
-        TicketLogRow log = new TicketLogRow();
-        log.setTicketId(ticketId);
-        log.setOperatorId(currentUserId);
-        log.setAction("START");
-        log.setCreatedAt(LocalDateTime.now());
-        ticketLogMapper.insert(log);
+        writeLog(ticketId, currentUserId, "START");
+        logger.info("工单进入处理中: ticketId={}, workerId={}", ticketId, currentUserId);
     }
 
     @Transactional
@@ -182,16 +179,72 @@ public class TicketService {
 
         int rows = ticketMapper.closeIfProcessing(ticketId, currentUserId);
         if (rows == 0) {
+            logger.warn("关闭失败，状态不满足: ticketId={}, workerId={}",
+                    ticketId, currentUserId);
             throw new TicketStateException("只有处理中的工单才能关闭");
         }
 
-        TicketLogRow log = new TicketLogRow();
-        log.setTicketId(ticketId);
-        log.setOperatorId(currentUserId);
-        log.setAction("CLOSE");
-        log.setCreatedAt(LocalDateTime.now());
-        ticketLogMapper.insert(log);
+        writeLog(ticketId, currentUserId, "CLOSE");
+        logger.info("工单已关闭: ticketId={}, workerId={}", ticketId, currentUserId);
     }
+
+    /**
+     * 参与者可见：先查存在性给出 404，再判归属给出 403。
+     * 工作人员能看自己负责的工单，以及任何待接单工单——看不到内容就无法决定接不接；
+     * 已被别人接走的工单则不再对他开放。
+     */
+    private TicketRow loadVisibleTicket(Long ticketId, Long currentUserId) {
+        AppUserRow currentUser = userService.requireUser(currentUserId);
+
+        TicketRow ticket = ticketMapper.findById(ticketId);
+        if (ticket == null) {
+            throw new TicketNotFoundException("工单不存在");
+        }
+
+        if (currentUser.getRole() == Role.STUDENT) {
+            if (!ticket.getStudentId().equals(currentUserId)) {
+                throw new TicketForbiddenException("只能查看自己的工单");
+            }
+            return ticket;
+        }
+
+        if (currentUserId.equals(ticket.getAssigneeId())) {
+            return ticket;
+        }
+
+        if ("PENDING".equals(ticket.getStatus())) {
+            return ticket;
+        }
+
+        throw new TicketForbiddenException("只有负责人才能查看该工单");
+    }
+
+    private Map<Long, String> loadOperatorAccounts(List<TicketLogRow> entries) {
+        List<Long> operatorIds = entries.stream()
+                .map(TicketLogRow::getOperatorId)
+                .distinct()
+                .toList();
+
+        return userService.findAccountsByIds(operatorIds);
+    }
+
+    private void writeLog(Long ticketId, Long operatorId, String action) {
+        TicketLogRow entry = new TicketLogRow();
+        entry.setTicketId(ticketId);
+        entry.setOperatorId(operatorId);
+        entry.setAction(action);
+        entry.setCreatedAt(LocalDateTime.now());
+        ticketLogMapper.insert(entry);
+    }
+
+    private List<TicketDetailResponse> toDetailResponses(List<TicketRow> tickets) {
+        List<TicketDetailResponse> result = new ArrayList<>(tickets.size());
+        for (TicketRow ticket : tickets) {
+            result.add(toDetailResponse(ticket));
+        }
+        return result;
+    }
+
     private long calculateOffset(int page, int size) {
         if (size < 1 || size > 50 || page < 1) {
             throw new IllegalArgumentException("参数不合法");

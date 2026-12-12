@@ -74,14 +74,25 @@ public interface TicketMapper {
         """)
     long countProcessingByWorkerId(@Param("workerId") Long workerId);
 
+    // 待接单列表是"先来先服务"，按创建时间升序，与学生列表的降序相反。
+    // 方向写反不会报错，只会让最早的工单永远排在最后。
     @Select("""
         SELECT id, title, description, location,
                student_id, status, assignee_id, created_at
         FROM ticket
         WHERE status = 'PENDING'
         ORDER BY created_at ASC, id ASC
+        LIMIT #{size} OFFSET #{offset}
         """)
-    List<TicketRow> findPending();
+    List<TicketRow> findPendingPage(@Param("offset") long offset,
+                                    @Param("size") int size);
+
+    @Select("""
+        SELECT COUNT(*)
+        FROM ticket
+        WHERE status = 'PENDING'
+        """)
+    long countPending();
 
     @Update("""
         UPDATE ticket
