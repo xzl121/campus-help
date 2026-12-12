@@ -55,9 +55,18 @@ jobs:
           mysql -h 127.0.0.1 -P 3306 -uroot -pci-root-password \
             -e "SELECT VERSION() AS mysql_version, @@sql_mode AS sql_mode, @@character_set_server AS charset, @@time_zone AS tz;"
 
+      - name: Seed learning accounts
+        working-directory: day2
+        run: |
+          mvn -B -ntp -DskipTests package
+          java -jar target/campus-help-0.0.1-SNAPSHOT.jar \
+            --spring.profiles.active=mysql \
+            --spring.main.web-application-type=none \
+            --learning.seed-users=true
+
       - name: Build and test with database checks
         working-directory: day2
-        run: mvn -B -ntp -Dlearning.mysql.checks=true package
+        run: mvn -B -ntp -Dlearning.mysql.checks=true test
 
       - name: Print failing tests
         if: failure()
