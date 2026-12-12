@@ -58,7 +58,7 @@ class TicketAcceptanceTransactionTest {
         fixture.setDescription("仅供自动测试，测试后按生成编号清理");
         fixture.setLocation("学习环境302");
         fixture.setStudentId(1001L);
-        fixture.setStatus("PENDING");
+        fixture.setStatus(TicketStatus.PENDING);
         fixture.setCreatedAt(LocalDateTime.now());
         assertEquals(1, ticketMapper.insert(fixture));
         assertNotNull(fixture.getId());
@@ -77,7 +77,7 @@ class TicketAcceptanceTransactionTest {
     void successShouldCommitTheStateAndOneCorrectLog() {
         ticketService.acceptTicket(fixture.getId(), 2001L);
 
-        assertEquals("ACCEPTED", ticketMapper.findById(fixture.getId()).getStatus());
+        assertEquals(TicketStatus.ACCEPTED, ticketMapper.findById(fixture.getId()).getStatus());
         assertEquals(2001L, ticketMapper.findById(fixture.getId()).getAssigneeId());
         assertEquals(1L, logCount());
         var log = jdbc.queryForMap("""
@@ -99,7 +99,7 @@ class TicketAcceptanceTransactionTest {
 
         assertEquals("Simulated failure after the real log insert", failure.getMessage());
         TicketRow stored = ticketMapper.findById(fixture.getId());
-        assertEquals("PENDING", stored.getStatus());
+        assertEquals(TicketStatus.PENDING, stored.getStatus());
         assertNull(stored.getAssigneeId());
         assertEquals(0L, logCount());
     }
@@ -118,7 +118,7 @@ class TicketAcceptanceTransactionTest {
     void studentShouldNotChangeTheTicketOrCreateALog() {
         assertThrows(TicketForbiddenException.class,
                 () -> ticketService.acceptTicket(fixture.getId(), 1001L));
-        assertEquals("PENDING", ticketMapper.findById(fixture.getId()).getStatus());
+        assertEquals(TicketStatus.PENDING, ticketMapper.findById(fixture.getId()).getStatus());
         assertNull(ticketMapper.findById(fixture.getId()).getAssigneeId());
         assertEquals(0L, logCount());
     }
@@ -129,7 +129,7 @@ class TicketAcceptanceTransactionTest {
 
         ticketService.startProcessingTicket(fixture.getId(), 2001L);
 
-        assertEquals("PROCESSING", ticketMapper.findById(fixture.getId()).getStatus());
+        assertEquals(TicketStatus.PROCESSING, ticketMapper.findById(fixture.getId()).getStatus());
         assertEquals(2001L, ticketMapper.findById(fixture.getId()).getAssigneeId());
         assertEquals(2L, logCount());
         var started = jdbc.queryForMap("""
@@ -153,7 +153,7 @@ class TicketAcceptanceTransactionTest {
                 () -> ticketService.startProcessingTicket(fixture.getId(), 2001L));
 
         assertEquals("Simulated failure after the real log insert", failure.getMessage());
-        assertEquals("ACCEPTED", ticketMapper.findById(fixture.getId()).getStatus());
+        assertEquals(TicketStatus.ACCEPTED, ticketMapper.findById(fixture.getId()).getStatus());
         assertEquals(2001L, ticketMapper.findById(fixture.getId()).getAssigneeId());
         assertEquals(1L, logCount());
         assertEquals("ACCEPT", jdbc.queryForObject(
@@ -167,7 +167,7 @@ class TicketAcceptanceTransactionTest {
         assertThrows(TicketForbiddenException.class,
                 () -> ticketService.startProcessingTicket(fixture.getId(), 2002L));
 
-        assertEquals("ACCEPTED", ticketMapper.findById(fixture.getId()).getStatus());
+        assertEquals(TicketStatus.ACCEPTED, ticketMapper.findById(fixture.getId()).getStatus());
         assertEquals(2001L, ticketMapper.findById(fixture.getId()).getAssigneeId());
         assertEquals(1L, logCount());
     }
@@ -179,7 +179,7 @@ class TicketAcceptanceTransactionTest {
 
         ticketService.closeTicket(fixture.getId(), 2001L);
 
-        assertEquals("CLOSED", ticketMapper.findById(fixture.getId()).getStatus());
+        assertEquals(TicketStatus.CLOSED, ticketMapper.findById(fixture.getId()).getStatus());
         assertEquals(2001L, ticketMapper.findById(fixture.getId()).getAssigneeId());
         assertEquals(java.util.List.of("ACCEPT", "START", "CLOSE"),
                 jdbc.queryForList("SELECT action FROM ticket_log WHERE ticket_id = ? ORDER BY id",
@@ -199,7 +199,7 @@ class TicketAcceptanceTransactionTest {
                 () -> ticketService.closeTicket(fixture.getId(), 2001L));
 
         assertEquals("Simulated failure after the real log insert", failure.getMessage());
-        assertEquals("PROCESSING", ticketMapper.findById(fixture.getId()).getStatus());
+        assertEquals(TicketStatus.PROCESSING, ticketMapper.findById(fixture.getId()).getStatus());
         assertEquals(2001L, ticketMapper.findById(fixture.getId()).getAssigneeId());
         assertEquals(java.util.List.of("ACCEPT", "START"),
                 jdbc.queryForList("SELECT action FROM ticket_log WHERE ticket_id = ? ORDER BY id",
@@ -214,7 +214,7 @@ class TicketAcceptanceTransactionTest {
         assertThrows(TicketForbiddenException.class,
                 () -> ticketService.closeTicket(fixture.getId(), 2002L));
 
-        assertEquals("PROCESSING", ticketMapper.findById(fixture.getId()).getStatus());
+        assertEquals(TicketStatus.PROCESSING, ticketMapper.findById(fixture.getId()).getStatus());
         assertEquals(2001L, ticketMapper.findById(fixture.getId()).getAssigneeId());
         assertEquals(2L, logCount());
     }
@@ -243,7 +243,7 @@ class TicketAcceptanceTransactionTest {
             assertEquals(1, successes);
             long winner = firstSuccess ? 2001L : 2002L;
             TicketRow stored = ticketMapper.findById(ticketId);
-            assertEquals("ACCEPTED", stored.getStatus());
+            assertEquals(TicketStatus.ACCEPTED, stored.getStatus());
             assertEquals(winner, stored.getAssigneeId());
             assertEquals(1L, logCount());
             var log = jdbc.queryForMap(

@@ -1,6 +1,6 @@
 package campushelp.ticket;
 
-import campushelp.exception.TicketForbiddenException;
+import campushelp.exception.TicketNotFoundException;
 import campushelp.persistence.TicketMapper;
 import campushelp.persistence.TicketRow;
 import campushelp.web.TicketDetailResponse;
@@ -65,15 +65,18 @@ class TicketTimelineTest {
     }
 
     @Test
-    void anotherStudentShouldBeForbiddenFromReadingTheTimeline() {
+    void anotherStudentShouldGetNotFoundForTheTimeline() {
         Long studentId = createUser("STUDENT");
         Long strangerId = createUser("STUDENT");
         Long workerId = createUser("WORKER");
         Long ticketId = insertTicket(studentId, LocalDateTime.of(2026, 2, 1, 9, 0));
         service.acceptTicket(ticketId, workerId);
 
-        assertThrows(TicketForbiddenException.class,
+        // 无权访问与不存在返回同一结果，避免枚举
+        assertThrows(TicketNotFoundException.class,
                 () -> service.getTimeline(ticketId, strangerId));
+        assertThrows(TicketNotFoundException.class,
+                () -> service.getTimeline(ticketId + 999_999L, strangerId));
     }
 
     @Test
@@ -134,7 +137,7 @@ class TicketTimelineTest {
         ticket.setDescription("自动测试后回滚");
         ticket.setLocation("302");
         ticket.setStudentId(studentId);
-        ticket.setStatus("PENDING");
+        ticket.setStatus(TicketStatus.PENDING);
         ticket.setCreatedAt(time);
         assertEquals(1, mapper.insert(ticket));
         assertNotNull(ticket.getId());

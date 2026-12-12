@@ -1,6 +1,5 @@
 package campushelp.web;
 
-import campushelp.exception.TicketForbiddenException;
 import campushelp.exception.TicketNotFoundException;
 import campushelp.exception.UnauthorizedException;
 import campushelp.ticket.TicketService;
@@ -34,6 +33,7 @@ class TicketTimelineControllerTest {
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(new TicketController(service))
                 .setControllerAdvice(new GlobalExceptionHandler())
+                .setCustomArgumentResolvers(new CurrentUserIdArgumentResolver())
                 .build();
         session = new MockHttpSession();
         session.setAttribute("userId", 1001L);
@@ -68,13 +68,14 @@ class TicketTimelineControllerTest {
     }
 
     @Test
-    void timelineForAStrangerShouldReturn403() throws Exception {
+    void timelineForAStrangerShouldReturn404SameAsMissing() throws Exception {
         when(service.getTimeline(12L, 1001L))
-                .thenThrow(new TicketForbiddenException("只能查看自己的工单"));
+                .thenThrow(new TicketNotFoundException("工单不存在"));
 
         mvc.perform(get("/tickets/12/timeline").session(session))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value("只能查看自己的工单"));
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("工单不存在"));
     }
 
     @Test

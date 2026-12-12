@@ -1,7 +1,7 @@
 package campushelp.exception;
 
-public class TicketForbiddenException extends RuntimeException {
+public class TicketForbiddenException extends BusinessException {
     public TicketForbiddenException(String message) {
-        super(message);
+        super(ErrorCode.FORBIDDEN, message);
     }
 }

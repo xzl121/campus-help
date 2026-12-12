@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 
 import campushelp.persistence.TicketMapper;
 import campushelp.persistence.TicketRow;
+import campushelp.ticket.TicketStatus;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -42,7 +43,7 @@ public class TicketPersistenceDemo implements ApplicationRunner {
             ticket.setDescription("提交后由另一个 Java 进程查询的学习样例");
             ticket.setLocation("学习环境302");
             ticket.setStudentId(1001L);
-            ticket.setStatus("PENDING");
+            ticket.setStatus(TicketStatus.PENDING);
             ticket.setAssigneeId(null);
             ticket.setCreatedAt(LocalDateTime.now().withNano(0));
 
@@ -63,7 +64,7 @@ public class TicketPersistenceDemo implements ApplicationRunner {
                     || !"提交后由另一个 Java 进程查询的学习样例".equals(ticket.getDescription())
                     || !"学习环境302".equals(ticket.getLocation())
                     || !Long.valueOf(1001L).equals(ticket.getStudentId())
-                    || !"PENDING".equals(ticket.getStatus())
+                    || ticket.getStatus() != TicketStatus.PENDING
                     || ticket.getAssigneeId() != null
                     || ticket.getCreatedAt() == null) {
                 throw new IllegalStateException("The sample ticket fields did not match the expectation");

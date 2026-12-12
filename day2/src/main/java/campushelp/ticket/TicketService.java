@@ -47,7 +47,7 @@ public class TicketService {
         ticket.setDescription(description);
         ticket.setLocation(location);
         ticket.setStudentId(currentUserId);
-        ticket.setStatus("PENDING");
+        ticket.setStatus(TicketStatus.PENDING);
         ticket.setAssigneeId(null);
         ticket.setCreatedAt(LocalDateTime.now());
 
@@ -80,7 +80,7 @@ public class TicketService {
                     entry.getId(),
                     entry.getOperatorId(),
                     operatorAccounts.get(entry.getOperatorId()),
-                    entry.getAction(),
+                    entry.getAction().name(),
                     entry.getCreatedAt()
             ));
         }
@@ -136,7 +136,7 @@ public class TicketService {
             throw new TicketStateException("工单状态已变化，无法接单");
         }
 
-        writeLog(ticketId, currentUserId, "ACCEPT");
+        writeLog(ticketId, currentUserId, TicketAction.ACCEPT);
         logger.info("工单接单成功: ticketId={}, workerId={}", ticketId, currentUserId);
     }
 
@@ -160,7 +160,7 @@ public class TicketService {
             throw new TicketStateException("只有已接单的工单才能开始处理");
         }
 
-        writeLog(ticketId, currentUserId, "START");
+        writeLog(ticketId, currentUserId, TicketAction.START);
         logger.info("工单进入处理中: ticketId={}, workerId={}", ticketId, currentUserId);
     }
 
@@ -184,14 +184,14 @@ public class TicketService {
             throw new TicketStateException("只有处理中的工单才能关闭");
         }
 
-        writeLog(ticketId, currentUserId, "CLOSE");
+        writeLog(ticketId, currentUserId, TicketAction.CLOSE);
         logger.info("工单已关闭: ticketId={}, workerId={}", ticketId, currentUserId);
     }
 
     /**
-     * 参与者可见：先查存在性给出 404，再判归属给出 403。
-     * 工作人员能看自己负责的工单，以及任何待接单工单——看不到内容就无法决定接不接；
-     * 已被别人接走的工单则不再对他开放。
+     * 参与者可见：学生看本人；工作人员看本人负责的，或仍处于待接单的工单。
+     * 不可见时统一抛 NotFound——区分"不存在"与"无权访问"会让已登录用户
+     * 逐个试编号就能枚举出全站工单，403 只保留给角色不符。
      */
     private TicketRow loadVisibleTicket(Long ticketId, Long currentUserId) {
         AppUserRow currentUser = userService.requireUser(currentUserId);
@@ -203,7 +203,7 @@ public class TicketService {
 
         if (currentUser.getRole() == Role.STUDENT) {
             if (!ticket.getStudentId().equals(currentUserId)) {
-                throw new TicketForbiddenException("只能查看自己的工单");
+                throw new TicketNotFoundException("工单不存在");
             }
             return ticket;
         }
@@ -212,11 +212,11 @@ public class TicketService {
             return ticket;
         }
 
-        if ("PENDING".equals(ticket.getStatus())) {
+        if (ticket.getStatus().isPending()) {
             return ticket;
         }
 
-        throw new TicketForbiddenException("只有负责人才能查看该工单");
+        throw new TicketNotFoundException("工单不存在");
     }
 
     private Map<Long, String> loadOperatorAccounts(List<TicketLogRow> entries) {
@@ -228,7 +228,7 @@ public class TicketService {
         return userService.findAccountsByIds(operatorIds);
     }
 
-    private void writeLog(Long ticketId, Long operatorId, String action) {
+    private void writeLog(Long ticketId, Long operatorId, TicketAction action) {
         TicketLogRow entry = new TicketLogRow();
         entry.setTicketId(ticketId);
         entry.setOperatorId(operatorId);
@@ -258,7 +258,7 @@ public class TicketService {
                 ticket.getTitle(),
                 ticket.getDescription(),
                 ticket.getLocation(),
-                ticket.getStatus(),
+                ticket.getStatus().name(),
                 ticket.getAssigneeId(),
                 ticket.getCreatedAt()
         );

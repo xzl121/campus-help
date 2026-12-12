@@ -17,7 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("mysql")
 @ConditionalOnProperty(name = "learning.seed-users", havingValue = "true")
 public class TestAccountInitializer implements ApplicationRunner {
-    // Explicitly enabled local learning fixtures, not the MySQL connection password.
+    // 仅本地演示用的种子账号口令，与 MySQL 连接口令无关。
+    // 传入 -SeedUsers 才会写入，禁止用于任何非本地环境。
+    // Local demonstration fixtures only; never reuse this password outside a sandbox.
     private static final String LEARNING_PASSWORD = "Campus123!";
 
     private final JdbcTemplate jdbc;

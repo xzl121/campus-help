@@ -1,6 +1,5 @@
 package campushelp.ticket;
 
-import campushelp.exception.TicketForbiddenException;
 import campushelp.exception.TicketNotFoundException;
 import campushelp.exception.UnauthorizedException;
 import campushelp.persistence.AppUserRow;
@@ -52,26 +51,27 @@ class TicketTimelineServiceTest {
     @Test
     void studentShouldSeeHisOwnTicket() {
         when(userService.requireUser(1001L)).thenReturn(appUser(1001L, Role.STUDENT));
-        when(ticketMapper.findById(12L)).thenReturn(ticket(1001L, null, "PENDING"));
+        when(ticketMapper.findById(12L)).thenReturn(ticket(1001L, null, TicketStatus.PENDING));
 
         var detail = ticketService.getDetail(12L, 1001L);
 
         assertEquals(12L, detail.id());
-        assertEquals("PENDING", detail.status());
+        assertEquals(TicketStatus.PENDING.name(), detail.status());
     }
 
     @Test
-    void otherStudentShouldBeForbiddenFromSeeingTheTicket() {
+    void otherStudentShouldGetNotFoundInsteadOfForbidden() {
         when(userService.requireUser(1002L)).thenReturn(appUser(1002L, Role.STUDENT));
-        when(ticketMapper.findById(12L)).thenReturn(ticket(1001L, null, "PENDING"));
+        when(ticketMapper.findById(12L)).thenReturn(ticket(1001L, null, TicketStatus.PENDING));
 
-        assertThrows(TicketForbiddenException.class, () -> ticketService.getDetail(12L, 1002L));
+        // 不区分"不存在"与"无权"：否则可凭状态码逐个试编号，枚举出他人的工单
+        assertThrows(TicketNotFoundException.class, () -> ticketService.getDetail(12L, 1002L));
     }
 
     @Test
     void assigneeWorkerShouldSeeHisAcceptedTicket() {
         when(userService.requireUser(2001L)).thenReturn(appUser(2001L, Role.WORKER));
-        when(ticketMapper.findById(12L)).thenReturn(ticket(1001L, 2001L, "PROCESSING"));
+        when(ticketMapper.findById(12L)).thenReturn(ticket(1001L, 2001L, TicketStatus.PROCESSING));
 
         assertDoesNotThrow(() -> ticketService.getDetail(12L, 2001L));
     }
@@ -79,17 +79,17 @@ class TicketTimelineServiceTest {
     @Test
     void workerShouldSeeAnyPendingTicketEvenIfNotAssignedToHim() {
         when(userService.requireUser(2002L)).thenReturn(appUser(2002L, Role.WORKER));
-        when(ticketMapper.findById(12L)).thenReturn(ticket(1001L, null, "PENDING"));
+        when(ticketMapper.findById(12L)).thenReturn(ticket(1001L, null, TicketStatus.PENDING));
 
         assertDoesNotThrow(() -> ticketService.getDetail(12L, 2002L));
     }
 
     @Test
-    void workerShouldBeForbiddenFromAnotherWorkersNonPendingTicket() {
+    void workerShouldGetNotFoundForAnotherWorkersNonPendingTicket() {
         when(userService.requireUser(2002L)).thenReturn(appUser(2002L, Role.WORKER));
-        when(ticketMapper.findById(12L)).thenReturn(ticket(1001L, 2001L, "PROCESSING"));
+        when(ticketMapper.findById(12L)).thenReturn(ticket(1001L, 2001L, TicketStatus.PROCESSING));
 
-        assertThrows(TicketForbiddenException.class, () -> ticketService.getDetail(12L, 2002L));
+        assertThrows(TicketNotFoundException.class, () -> ticketService.getDetail(12L, 2002L));
     }
 
     @Test
@@ -112,11 +112,11 @@ class TicketTimelineServiceTest {
     void timelineShouldKeepLogOrderAndTranslateOperatorAccounts() {
         LocalDateTime base = LocalDateTime.of(2026, 1, 1, 10, 0);
         when(userService.requireUser(1001L)).thenReturn(appUser(1001L, Role.STUDENT));
-        when(ticketMapper.findById(12L)).thenReturn(ticket(1001L, 2001L, "CLOSED"));
+        when(ticketMapper.findById(12L)).thenReturn(ticket(1001L, 2001L, TicketStatus.CLOSED));
         when(ticketLogMapper.findLogsByTicketId(12L)).thenReturn(List.of(
-                logEntry(1L, 2001L, "ACCEPT", base),
-                logEntry(2L, 2001L, "START", base.plusMinutes(5)),
-                logEntry(3L, 2002L, "CLOSE", base.plusHours(1))
+                logEntry(1L, 2001L, TicketAction.ACCEPT, base),
+                logEntry(2L, 2001L, TicketAction.START, base.plusMinutes(5)),
+                logEntry(3L, 2002L, TicketAction.CLOSE, base.plusHours(1))
         ));
         when(userService.findAccountsByIds(anyList()))
                 .thenReturn(Map.of(2001L, "worker01", 2002L, "worker02"));
@@ -124,7 +124,7 @@ class TicketTimelineServiceTest {
         TicketTimelineResponse timeline = ticketService.getTimeline(12L, 1001L);
 
         assertEquals(12L, timeline.ticket().id());
-        assertEquals(List.of("ACCEPT", "START", "CLOSE"),
+        assertEquals(List.of(TicketAction.ACCEPT.name(), TicketAction.START.name(), TicketAction.CLOSE.name()),
                 timeline.logs().stream()
                         .map(TicketTimelineResponse.LogItem::action).toList());
         assertEquals(List.of("worker01", "worker01", "worker02"),
@@ -138,11 +138,11 @@ class TicketTimelineServiceTest {
     void operatorsShouldBeResolvedWithOneBatchQueryInsteadOfOnePerLog() {
         LocalDateTime base = LocalDateTime.of(2026, 1, 1, 10, 0);
         when(userService.requireUser(1001L)).thenReturn(appUser(1001L, Role.STUDENT));
-        when(ticketMapper.findById(12L)).thenReturn(ticket(1001L, 2001L, "CLOSED"));
+        when(ticketMapper.findById(12L)).thenReturn(ticket(1001L, 2001L, TicketStatus.CLOSED));
         when(ticketLogMapper.findLogsByTicketId(12L)).thenReturn(List.of(
-                logEntry(1L, 2001L, "ACCEPT", base),
-                logEntry(2L, 2001L, "START", base.plusMinutes(5)),
-                logEntry(3L, 2002L, "CLOSE", base.plusHours(1))
+                logEntry(1L, 2001L, TicketAction.ACCEPT, base),
+                logEntry(2L, 2001L, TicketAction.START, base.plusMinutes(5)),
+                logEntry(3L, 2002L, TicketAction.CLOSE, base.plusHours(1))
         ));
         when(userService.findAccountsByIds(anyList()))
                 .thenReturn(Map.of(2001L, "worker01", 2002L, "worker02"));
@@ -160,21 +160,21 @@ class TicketTimelineServiceTest {
     @Test
     void timelineWithoutLogsShouldReturnEmptyList() {
         when(userService.requireUser(1001L)).thenReturn(appUser(1001L, Role.STUDENT));
-        when(ticketMapper.findById(12L)).thenReturn(ticket(1001L, null, "PENDING"));
+        when(ticketMapper.findById(12L)).thenReturn(ticket(1001L, null, TicketStatus.PENDING));
         when(ticketLogMapper.findLogsByTicketId(12L)).thenReturn(List.of());
         when(userService.findAccountsByIds(List.of())).thenReturn(Map.of());
 
         TicketTimelineResponse timeline = ticketService.getTimeline(12L, 1001L);
 
         assertTrue(timeline.logs().isEmpty());
-        assertEquals("PENDING", timeline.ticket().status());
+        assertEquals(TicketStatus.PENDING.name(), timeline.ticket().status());
     }
 
     @Test
     void pendingPageShouldCarryTotalAndPageMetadata() {
         when(ticketMapper.countPending()).thenReturn(23L);
         when(ticketMapper.findPendingPage(40L, 10))
-                .thenReturn(List.of(ticket(1001L, null, "PENDING")));
+                .thenReturn(List.of(ticket(1001L, null, TicketStatus.PENDING)));
 
         var response = ticketService.listPendingForWorker(2001L, 5, 10);
 
@@ -200,7 +200,7 @@ class TicketTimelineServiceTest {
         return user;
     }
 
-    private TicketRow ticket(Long studentId, Long assigneeId, String status) {
+    private TicketRow ticket(Long studentId, Long assigneeId, TicketStatus status) {
         TicketRow ticket = new TicketRow();
         ticket.setId(12L);
         ticket.setTitle("宿舍断网");
@@ -213,7 +213,7 @@ class TicketTimelineServiceTest {
         return ticket;
     }
 
-    private TicketLogRow logEntry(Long id, Long operatorId, String action, LocalDateTime at) {
+    private TicketLogRow logEntry(Long id, Long operatorId, TicketAction action, LocalDateTime at) {
         TicketLogRow entry = new TicketLogRow();
         entry.setId(id);
         entry.setTicketId(12L);

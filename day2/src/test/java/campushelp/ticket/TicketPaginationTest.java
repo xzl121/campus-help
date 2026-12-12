@@ -76,13 +76,13 @@ class TicketPaginationTest {
         Long workerId = createUser("WORKER");
         Long otherWorkerId = createUser("WORKER");
         LocalDateTime time = LocalDateTime.of(2026, 1, 1, 12, 0);
-        Long newest = insertAssignedTicket(studentId, workerId, "PROCESSING", time.plusDays(1));
-        Long older = insertAssignedTicket(studentId, workerId, "PROCESSING", time.minusDays(1));
-        Long tiedFirst = insertAssignedTicket(studentId, workerId, "PROCESSING", time);
-        Long tiedSecond = insertAssignedTicket(studentId, workerId, "PROCESSING", time);
-        Long other = insertAssignedTicket(studentId, otherWorkerId, "PROCESSING", time.plusDays(2));
-        insertAssignedTicket(studentId, workerId, "ACCEPTED", time.plusDays(3));
-        insertAssignedTicket(studentId, workerId, "CLOSED", time.plusDays(3));
+        Long newest = insertAssignedTicket(studentId, workerId, TicketStatus.PROCESSING, time.plusDays(1));
+        Long older = insertAssignedTicket(studentId, workerId, TicketStatus.PROCESSING, time.minusDays(1));
+        Long tiedFirst = insertAssignedTicket(studentId, workerId, TicketStatus.PROCESSING, time);
+        Long tiedSecond = insertAssignedTicket(studentId, workerId, TicketStatus.PROCESSING, time);
+        Long other = insertAssignedTicket(studentId, otherWorkerId, TicketStatus.PROCESSING, time.plusDays(2));
+        insertAssignedTicket(studentId, workerId, TicketStatus.ACCEPTED, time.plusDays(3));
+        insertAssignedTicket(studentId, workerId, TicketStatus.CLOSED, time.plusDays(3));
         insertTicket(studentId, time.plusDays(3), "未接单");
 
         assertEquals(4L, mapper.countProcessingByWorkerId(workerId));
@@ -94,7 +94,8 @@ class TicketPaginationTest {
         assertEquals(List.of(newest, tiedSecond, tiedFirst),
                 first.items().stream().map(TicketDetailResponse::id).toList());
         assertTrue(first.items().stream().allMatch(item ->
-                "PROCESSING".equals(item.status()) && workerId.equals(item.assigneeId())));
+                TicketStatus.PROCESSING.name().equals(item.status())
+                        && workerId.equals(item.assigneeId())));
         assertEquals("自动测试后回滚", first.items().get(0).description());
         assertEquals(time.plusDays(1), first.items().get(0).createdAt());
 
@@ -123,11 +124,12 @@ class TicketPaginationTest {
         }
     }
 
-    private Long insertAssignedTicket(Long studentId, Long workerId, String status,
+    private Long insertAssignedTicket(Long studentId, Long workerId, TicketStatus status,
                                       LocalDateTime time) {
         Long id = insertTicket(studentId, time, "工作人员分页验收");
+        // 枚举必须显式转成名称：JdbcTemplate 会把枚举当 Serializable 序列化写入 VARCHAR 列
         assertEquals(1, jdbc.update("UPDATE ticket SET status = ?, assignee_id = ? WHERE id = ?",
-                status, workerId, id));
+                status.name(), workerId, id));
         return id;
     }
 
@@ -150,7 +152,7 @@ class TicketPaginationTest {
         ticket.setDescription("自动测试后回滚");
         ticket.setLocation("302");
         ticket.setStudentId(studentId);
-        ticket.setStatus("PENDING");
+        ticket.setStatus(TicketStatus.PENDING);
         ticket.setCreatedAt(time);
         assertEquals(1, mapper.insert(ticket));
         assertNotNull(ticket.getId());

@@ -23,23 +23,21 @@
 
 ## 第一个检查点：启动 Web 应用
 
-在 D:\Help_me_find_work 中执行：
+启动前必须先完成"数据库连接准备"：所有控制器都依赖数据源，未配置时应用会直接启动失败。
+
+在仓库根目录执行：
 
 ```powershell
 .\day2\run.ps1
 ```
 
-第一次构建需要下载依赖。看到应用启动成功后，保持窗口运行，浏览器打开：
-
-http://localhost:8080/learning/hello
-
-预期 HTTP 200：
+预期 HTTP 401 与统一错误体：
 
 ```json
-{"message":"Hello, campus help!"}
+{"code":"UNAUTHORIZED","message":"请先登录","path":"/auth/me","timestamp":"2026-12-12T21:00:00.000"}
 ```
 
-默认 basics 配置先验证 Web 应用启动，不加载数据源。这个结果不代表数据库已连接。
+401 说明 Web 层已正常工作，且未登录时不会放行。数据库是否真正连通，另见"第二个检查点"。
 
 Ctrl+C 停止应用。需要更换端口时：
 
@@ -52,20 +50,6 @@ Ctrl+C 停止应用。需要更换端口时：
 ```powershell
 .\day2\run.ps1 -PackageOnly
 ```
-
-## 你的第一项任务
-
-阅读 src/main/java/campushelp/web/LearningController.java，新增 GET /learning/project。
-
-返回 JSON：
-
-```json
-{"projectName":"校内帮","todayGoal":"保存并查询工单"}
-```
-
-可使用 Map.of("键1", "值1", "键2", "值2")。任务只需增加一个方法，原来的 hello 接口继续保留。
-
-停止并重新运行应用后验收。提交新增方法代码、实际请求结果，以及你对两个路径注解如何组合的解释。
 
 ## 数据库连接准备
 
@@ -98,7 +82,7 @@ SQL 脚本由学习者确认并执行，应用不自动建库或建表。当前�
 密码在客户端提示时输入。在 MySQL 提示符中执行：
 
 ```sql
-source D:/Help_me_find_work/day2/sql/01-ticket.sql;
+source day2/sql/01-ticket.sql;
 ```
 
 连接检查仍不代表工单插入、主键回填和查询映射正确，这些是下一个检查点。

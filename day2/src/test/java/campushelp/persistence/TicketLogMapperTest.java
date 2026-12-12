@@ -1,5 +1,8 @@
 package campushelp.persistence;
 
+import campushelp.ticket.TicketAction;
+import campushelp.ticket.TicketStatus;
+
 import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -39,7 +42,7 @@ class TicketLogMapperTest {
         ticket.setDescription("可回滚的学习测试");
         ticket.setLocation("302");
         ticket.setStudentId(1001L);
-        ticket.setStatus("ACCEPTED");
+        ticket.setStatus(TicketStatus.ACCEPTED);
         ticket.setAssigneeId(2001L);
         ticket.setCreatedAt(LocalDateTime.now().withNano(123456000));
         assertEquals(1, ticketMapper.insert(ticket));
@@ -47,7 +50,7 @@ class TicketLogMapperTest {
         TicketLogRow log = new TicketLogRow();
         log.setTicketId(ticket.getId());
         log.setOperatorId(2001L);
-        log.setAction("ACCEPT");
+        log.setAction(TicketAction.ACCEPT);
         log.setCreatedAt(LocalDateTime.now().withNano(123456000));
         assertEquals(1, logMapper.insert(log));
         assertNotNull(log.getId());

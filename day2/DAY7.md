@@ -212,7 +212,7 @@ verify(ticketLogMapper, times(1)).countLogsByTicketIds(anyList());
 1. student01 登录 → 创建工单 114 → worker01 接单、开始处理、关闭，三次均返回 204。
 2. `GET /tickets/114/timeline` 返回状态 CLOSED、负责人 2001，三条日志依次为
    ACCEPT → START → CLOSE，`operatorAccount` 已由批量查询翻译为 `worker01`。
-3. 未登录返回 401；student02 读他人工单返回 403；不存在工单返回 404。
+3. 未登录返回 401；student02 读他人工单返回 404（与"工单不存在"不可区分）；不存在工单返回 404。
 4. `GET /tickets/pending?page=1&size=3` 返回 `{total,page,size,items}`，FIFO 顺序正确。
 
 ### 与设计稿的偏差（诚实记录）
@@ -230,9 +230,8 @@ verify(ticketLogMapper, times(1)).countLogsByTicketIds(anyList());
 
 ### 仍然存在、本阶段不处理的
 
-1. 权限先查存在性（404）再判归属（403），已登录用户可据此枚举工单编号是否存在。
-   对外接口应统一返回 404。
-2. 工单状态仍是字符串字面量（`'PENDING'` 等散落在 SQL 与 Java 中，共 58 处），未枚举化。
-3. 待接单分页的 `total` 是全局 PENDING 数，不按工作人员维度过滤——业务上正确，
+1. 工单状态与动作已改为枚举（`TicketStatus` / `TicketAction`），但 `TicketMapper` 的条件 UPDATE
+   仍以字符串字面量书写状态；字面量与枚举名的一致性由真实 MySQL 测试兜底。
+2. 待接单分页的 `total` 是全局 PENDING 数，不按工作人员维度过滤——业务上正确，
    但数据量大时 `COUNT(*)` 会变慢。
 

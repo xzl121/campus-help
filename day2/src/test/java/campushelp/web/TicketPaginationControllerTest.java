@@ -27,7 +27,9 @@ class TicketPaginationControllerTest {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(new TicketController(service))
-                .setControllerAdvice(new GlobalExceptionHandler()).build();
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .setCustomArgumentResolvers(new CurrentUserIdArgumentResolver())
+                .build();
         session = new MockHttpSession();
         session.setAttribute("userId", 1001L);
     }

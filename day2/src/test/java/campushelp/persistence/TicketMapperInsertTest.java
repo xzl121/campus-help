@@ -1,5 +1,7 @@
 package campushelp.persistence;
 
+import campushelp.ticket.TicketStatus;
+
 import java.time.LocalDateTime;
 import java.util.Map;
 
@@ -43,7 +45,7 @@ class TicketMapperInsertTest {
         ticket.setDescription("检查参数绑定和生成编号");
         ticket.setLocation("三号楼302");
         ticket.setStudentId(1001L);
-        ticket.setStatus("PENDING");
+        ticket.setStatus(TicketStatus.PENDING);
         ticket.setAssigneeId(null);
         ticket.setCreatedAt(LocalDateTime.now().withNano(0));
         assertNull(ticket.getId());
@@ -63,7 +65,7 @@ class TicketMapperInsertTest {
         assertEquals(ticket.getDescription(), stored.get("description"));
         assertEquals(ticket.getLocation(), stored.get("location"));
         assertEquals(1001L, ((Number) stored.get("student_id")).longValue());
-        assertEquals("PENDING", stored.get("status"));
+        assertEquals(TicketStatus.PENDING.name(), stored.get("status"));
         assertNull(stored.get("assignee_id"));
         java.sql.Timestamp storedTime = jdbc.queryForObject(
                 "SELECT created_at FROM ticket WHERE id = ?", java.sql.Timestamp.class, ticket.getId());
@@ -74,8 +76,8 @@ class TicketMapperInsertTest {
     @Test
     @Transactional
     void findByIdShouldSelectTheRightTicketAndMapEveryField() {
-        TicketRow first = newTicket("宿舍网络故障", "无法打开网页", "三号楼302", 1001L, "PENDING", null);
-        TicketRow second = newTicket("打印机故障", "无法打印文档", "图书馆一楼", 1002L, "ACCEPTED", 2002L);
+        TicketRow first = newTicket("宿舍网络故障", "无法打开网页", "三号楼302", 1001L, TicketStatus.PENDING, null);
+        TicketRow second = newTicket("打印机故障", "无法打印文档", "图书馆一楼", 1002L, TicketStatus.ACCEPTED, 2002L);
 
         assertEquals(1, mapper.insert(first));
         assertEquals(1, mapper.insert(second));
@@ -90,8 +92,8 @@ class TicketMapperInsertTest {
     @Test
     @Transactional
     void acceptShouldClaimOnlyTheTargetPendingTicketOnce() {
-        TicketRow target = newTicket("接单条件更新验收", "检查负责人不会被覆盖", "302", 1001L, "PENDING", null);
-        TicketRow unrelated = newTicket("另一张待接单工单", "检查更新范围", "303", 1001L, "PENDING", null);
+        TicketRow target = newTicket("接单条件更新验收", "检查负责人不会被覆盖", "302", 1001L, TicketStatus.PENDING, null);
+        TicketRow unrelated = newTicket("另一张待接单工单", "检查更新范围", "303", 1001L, TicketStatus.PENDING, null);
         assertEquals(1, mapper.insert(target));
         assertEquals(1, mapper.insert(unrelated));
 
@@ -100,7 +102,7 @@ class TicketMapperInsertTest {
 
         Map<String, Object> stored = jdbc.queryForMap(
                 "SELECT status, assignee_id FROM ticket WHERE id = ?", target.getId());
-        assertEquals("ACCEPTED", stored.get("status"));
+        assertEquals(TicketStatus.ACCEPTED.name(), stored.get("status"));
         assertEquals(2001L, ((Number) stored.get("assignee_id")).longValue());
         assertSameFields(unrelated, mapper.findById(unrelated.getId()));
 
@@ -112,9 +114,9 @@ class TicketMapperInsertTest {
     @Test
     @Transactional
     void startShouldRequireTheAssigneeAndAcceptedState() {
-        TicketRow target = newTicket("开始处理条件验收", "检查状态和负责人", "302", 1001L, "ACCEPTED", 2001L);
-        TicketRow unrelated = newTicket("另一张已接单工单", "检查更新范围", "303", 1002L, "ACCEPTED", 2001L);
-        TicketRow closed = newTicket("已关闭工单", "关闭后不能重新开始", "304", 1001L, "CLOSED", 2001L);
+        TicketRow target = newTicket("开始处理条件验收", "检查状态和负责人", "302", 1001L, TicketStatus.ACCEPTED, 2001L);
+        TicketRow unrelated = newTicket("另一张已接单工单", "检查更新范围", "303", 1002L, TicketStatus.ACCEPTED, 2001L);
+        TicketRow closed = newTicket("已关闭工单", "关闭后不能重新开始", "304", 1001L, TicketStatus.CLOSED, 2001L);
         assertEquals(1, mapper.insert(target));
         assertEquals(1, mapper.insert(unrelated));
         assertEquals(1, mapper.insert(closed));
@@ -129,9 +131,9 @@ class TicketMapperInsertTest {
 
         Map<String, Object> stored = jdbc.queryForMap(
                 "SELECT status, assignee_id FROM ticket WHERE id = ?", target.getId());
-        assertEquals("PROCESSING", stored.get("status"));
+        assertEquals(TicketStatus.PROCESSING.name(), stored.get("status"));
         assertEquals(2001L, ((Number) stored.get("assignee_id")).longValue());
-        target.setStatus("PROCESSING");
+        target.setStatus(TicketStatus.PROCESSING);
         assertSameFields(target, mapper.findById(target.getId()));
         assertSameFields(unrelated, mapper.findById(unrelated.getId()));
     }
@@ -139,9 +141,9 @@ class TicketMapperInsertTest {
     @Test
     @Transactional
     void closeShouldRequireTheAssigneeAndProcessingState() {
-        TicketRow target = newTicket("关闭工单条件验收", "检查负责人和处理状态", "302", 1001L, "PROCESSING", 2001L);
-        TicketRow unrelated = newTicket("另一张处理中工单", "检查更新范围", "303", 1002L, "PROCESSING", 2001L);
-        TicketRow accepted = newTicket("尚未开始处理的工单", "不能跳过处理中状态", "304", 1001L, "ACCEPTED", 2001L);
+        TicketRow target = newTicket("关闭工单条件验收", "检查负责人和处理状态", "302", 1001L, TicketStatus.PROCESSING, 2001L);
+        TicketRow unrelated = newTicket("另一张处理中工单", "检查更新范围", "303", 1002L, TicketStatus.PROCESSING, 2001L);
+        TicketRow accepted = newTicket("尚未开始处理的工单", "不能跳过处理中状态", "304", 1001L, TicketStatus.ACCEPTED, 2001L);
         assertEquals(1, mapper.insert(target));
         assertEquals(1, mapper.insert(unrelated));
         assertEquals(1, mapper.insert(accepted));
@@ -156,15 +158,15 @@ class TicketMapperInsertTest {
 
         Map<String, Object> stored = jdbc.queryForMap(
                 "SELECT status, assignee_id FROM ticket WHERE id = ?", target.getId());
-        assertEquals("CLOSED", stored.get("status"));
+        assertEquals(TicketStatus.CLOSED.name(), stored.get("status"));
         assertEquals(2001L, ((Number) stored.get("assignee_id")).longValue());
-        target.setStatus("CLOSED");
+        target.setStatus(TicketStatus.CLOSED);
         assertSameFields(target, mapper.findById(target.getId()));
         assertSameFields(unrelated, mapper.findById(unrelated.getId()));
     }
 
     private TicketRow newTicket(String title, String description, String location,
-                                Long studentId, String status, Long assigneeId) {
+                                Long studentId, TicketStatus status, Long assigneeId) {
         TicketRow ticket = new TicketRow();
         ticket.setTitle(title);
         ticket.setDescription(description);

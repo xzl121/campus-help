@@ -1,12 +1,14 @@
 package campushelp.persistence;
 
+import campushelp.ticket.TicketAction;
+
 import java.time.LocalDateTime;
 
 public class TicketLogRow {
     private Long id;
     private Long ticketId;
     private Long operatorId;
-    private String action;
+    private TicketAction action;
     private LocalDateTime createdAt;
 
     public Long getId() { return id; }
@@ -18,8 +20,8 @@ public class TicketLogRow {
     public Long getOperatorId() { return operatorId; }
     public void setOperatorId(Long operatorId) { this.operatorId = operatorId; }
 
-    public String getAction() { return action; }
-    public void setAction(String action) { this.action = action; }
+    public TicketAction getAction() { return action; }
+    public void setAction(TicketAction action) { this.action = action; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

@@ -27,13 +27,11 @@ public class AuthController {
                 request.getPassword()
         );
 
-        session.setAttribute("userId", user.getId());
+        session.setAttribute(SessionKeys.CURRENT_USER_ID, user.getId());
     }
 
     @GetMapping("/me")
-    public Long currentUser(HttpSession session) {
-        Long currentUserId = (Long) session.getAttribute("userId");
-
+    public Long currentUser(@CurrentUserId Long currentUserId) {
         if (currentUserId == null) {
             throw new UnauthorizedException("请先登录");
         }

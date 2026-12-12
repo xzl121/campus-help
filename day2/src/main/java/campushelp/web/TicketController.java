@@ -1,7 +1,6 @@
 package campushelp.web;
 
 import campushelp.ticket.TicketService;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,11 +23,8 @@ public class TicketController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CreateTicketResponse create(
-            @Valid @RequestBody CreateTicketRequest request,
-            HttpSession session) {
-        Long currentUserId = (Long) session.getAttribute("userId");
-
+    public CreateTicketResponse create(@Valid @RequestBody CreateTicketRequest request,
+                                       @CurrentUserId Long currentUserId) {
         Long id = ticketService.createTicket(
                 request.getTitle(),
                 request.getDescription(),
@@ -40,72 +36,56 @@ public class TicketController {
     }
 
     @GetMapping("/me")
-    public TicketPageResponse myTickets(
-            HttpSession session,
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        Long currentUserId = (Long) session.getAttribute("userId");
+    public TicketPageResponse myTickets(@CurrentUserId Long currentUserId,
+                                        @RequestParam(defaultValue = "1") int page,
+                                        @RequestParam(defaultValue = "10") int size) {
         return ticketService.listForStudent(currentUserId, page, size);
     }
 
     @GetMapping("/processing/me")
-    public TicketPageResponse myProcessing(
-            HttpSession session,
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        Long currentUserId = (Long) session.getAttribute("userId");
+    public TicketPageResponse myProcessing(@CurrentUserId Long currentUserId,
+                                           @RequestParam(defaultValue = "1") int page,
+                                           @RequestParam(defaultValue = "10") int size) {
         return ticketService.listMyProcessing(currentUserId, page, size);
     }
 
     @GetMapping("/pending")
-    public TicketPageResponse pendingTickets(
-            HttpSession session,
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        Long currentUserId = (Long) session.getAttribute("userId");
+    public TicketPageResponse pendingTickets(@CurrentUserId Long currentUserId,
+                                             @RequestParam(defaultValue = "1") int page,
+                                             @RequestParam(defaultValue = "10") int size) {
         return ticketService.listPendingForWorker(currentUserId, page, size);
     }
 
     @PostMapping("/{ticketId}/accept")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void accept(
-            @PathVariable("ticketId") Long ticketId,
-            HttpSession session) {
-        Long currentUserId = (Long) session.getAttribute("userId");
+    public void accept(@PathVariable("ticketId") Long ticketId,
+                       @CurrentUserId Long currentUserId) {
         ticketService.acceptTicket(ticketId, currentUserId);
     }
 
     @PostMapping("/{ticketId}/start")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void startProcessing(
-            @PathVariable("ticketId") Long ticketId,
-            HttpSession session) {
-        Long currentUserId = (Long) session.getAttribute("userId");
+    public void startProcessing(@PathVariable("ticketId") Long ticketId,
+                                @CurrentUserId Long currentUserId) {
         ticketService.startProcessingTicket(ticketId, currentUserId);
     }
 
     @PostMapping("/{ticketId}/close")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void close(
-            @PathVariable("ticketId") Long ticketId,
-            HttpSession session) {
-        Long currentUserId = (Long) session.getAttribute("userId");
+    public void close(@PathVariable("ticketId") Long ticketId,
+                      @CurrentUserId Long currentUserId) {
         ticketService.closeTicket(ticketId, currentUserId);
     }
 
     @GetMapping("/{ticketId}")
-    public TicketDetailResponse detail(
-            @PathVariable("ticketId") Long ticketId,
-            HttpSession session) {
-        Long currentUserId = (Long) session.getAttribute("userId");
+    public TicketDetailResponse detail(@PathVariable("ticketId") Long ticketId,
+                                       @CurrentUserId Long currentUserId) {
         return ticketService.getDetail(ticketId, currentUserId);
     }
 
     @GetMapping("/{ticketId}/timeline")
-    public TicketTimelineResponse timeline(
-            @PathVariable("ticketId") Long ticketId,
-            HttpSession session) {
-        Long currentUserId = (Long) session.getAttribute("userId");
+    public TicketTimelineResponse timeline(@PathVariable("ticketId") Long ticketId,
+                                           @CurrentUserId Long currentUserId) {
         return ticketService.getTimeline(ticketId, currentUserId);
     }
 }

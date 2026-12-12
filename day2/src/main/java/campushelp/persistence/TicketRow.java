@@ -1,5 +1,7 @@
 package campushelp.persistence;
 
+import campushelp.ticket.TicketStatus;
+
 import java.time.LocalDateTime;
 
 // 数据库字段的载体。业务状态规则仍由业务对象维护。
@@ -9,7 +11,7 @@ public class TicketRow {
     private String description;
     private String location;
     private Long studentId;
-    private String status;
+    private TicketStatus status;
     private Long assigneeId;
     private LocalDateTime createdAt;
 
@@ -53,11 +55,11 @@ public class TicketRow {
         this.studentId = studentId;
     }
 
-    public String getStatus() {
+    public TicketStatus getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(TicketStatus status) {
         this.status = status;
     }
 

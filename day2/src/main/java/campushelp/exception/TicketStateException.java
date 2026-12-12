@@ -1,7 +1,7 @@
 package campushelp.exception;
 
-public class TicketStateException extends RuntimeException {
+public class TicketStateException extends BusinessException {
     public TicketStateException(String message) {
-        super(message);
+        super(ErrorCode.STATE_CONFLICT, message);
     }
 }

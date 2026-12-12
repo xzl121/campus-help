@@ -65,7 +65,7 @@ class TicketServiceTest {
         assertEquals("无法打开网页", ticket.getDescription());
         assertEquals("302", ticket.getLocation());
         assertEquals(1001L, ticket.getStudentId());
-        assertEquals("PENDING", ticket.getStatus());
+        assertEquals(TicketStatus.PENDING, ticket.getStatus());
         assertNull(ticket.getAssigneeId());
         assertNotNull(ticket.getCreatedAt());
     }
@@ -96,7 +96,7 @@ class TicketServiceTest {
         verify(ticketLogMapper).insert(savedLog.capture());
         assertEquals(12L, savedLog.getValue().getTicketId());
         assertEquals(2001L, savedLog.getValue().getOperatorId());
-        assertEquals("ACCEPT", savedLog.getValue().getAction());
+        assertEquals(TicketAction.ACCEPT, savedLog.getValue().getAction());
         assertNotNull(savedLog.getValue().getCreatedAt());
     }
 
@@ -131,7 +131,7 @@ class TicketServiceTest {
 
     @Test
     void closeShouldUseTheCloseUpdateAfterWorkerAndOwnerChecks() {
-        when(ticketMapper.findById(12L)).thenReturn(assignedTicket("PROCESSING"));
+        when(ticketMapper.findById(12L)).thenReturn(assignedTicket(TicketStatus.PROCESSING));
         when(ticketMapper.closeIfProcessing(12L, 2001L)).thenReturn(1);
 
         assertDoesNotThrow(() -> ticketService.closeTicket(12L, 2001L));
@@ -145,7 +145,7 @@ class TicketServiceTest {
 
     @Test
     void closeShouldRejectAnAcceptedTicketWhenTheUpdateReturnsZero() {
-        when(ticketMapper.findById(12L)).thenReturn(assignedTicket("ACCEPTED"));
+        when(ticketMapper.findById(12L)).thenReturn(assignedTicket(TicketStatus.ACCEPTED));
         when(ticketMapper.closeIfProcessing(12L, 2001L)).thenReturn(0);
 
         assertThrows(TicketStateException.class,
@@ -155,7 +155,7 @@ class TicketServiceTest {
 
     @Test
     void anotherWorkerShouldNotExecuteAnyCloseUpdate() {
-        when(ticketMapper.findById(12L)).thenReturn(assignedTicket("PROCESSING"));
+        when(ticketMapper.findById(12L)).thenReturn(assignedTicket(TicketStatus.PROCESSING));
 
         assertThrows(TicketForbiddenException.class,
                 () -> ticketService.closeTicket(12L, 2002L));
@@ -222,7 +222,7 @@ class TicketServiceTest {
         verifyNoInteractions(ticketMapper);
     }
 
-    private TicketRow assignedTicket(String status) {
+    private TicketRow assignedTicket(TicketStatus status) {
         TicketRow ticket = pendingTicket();
         ticket.setStatus(status);
         ticket.setAssigneeId(2001L);
@@ -233,7 +233,7 @@ class TicketServiceTest {
         TicketRow ticket = new TicketRow();
         ticket.setId(12L);
         ticket.setStudentId(1001L);
-        ticket.setStatus("PENDING");
+        ticket.setStatus(TicketStatus.PENDING);
         return ticket;
     }
 }

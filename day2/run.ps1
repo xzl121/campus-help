@@ -1,6 +1,6 @@
 param(
-    [ValidateSet('basics', 'mysql')]
-    [string]$Profile = 'basics',
+    [ValidateSet('mysql')]
+    [string]$Profile = 'mysql',
     [int]$Port = 8080,
     [switch]$PackageOnly,
     [switch]$CheckInsert,
@@ -19,9 +19,36 @@ $ErrorActionPreference = 'Stop'
 $OutputEncoding = [Console]::OutputEncoding
 
 $workspaceDirectory = Split-Path -Parent $PSScriptRoot
-$mavenPath = Join-Path $workspaceDirectory '.tools/apache-maven-3.9.16/bin/mvn.cmd'
 $repositoryPath = Join-Path $workspaceDirectory '.tools/m2'
-$taskJavaHome = Join-Path $env:ProgramFiles 'Java/jdk-21'
+
+# Maven 解析顺序：工作区内置副本 -> PATH 中的 mvn。内置副本不入库，别人 clone 后走 PATH。
+$localMaven = Join-Path $workspaceDirectory '.tools/apache-maven-3.9.16/bin/mvn.cmd'
+$mavenPath = $localMaven
+if (!(Test-Path -LiteralPath $mavenPath)) {
+    $systemMaven = Get-Command 'mvn.cmd' -ErrorAction SilentlyContinue
+    if ($null -eq $systemMaven) {
+        $systemMaven = Get-Command 'mvn' -ErrorAction SilentlyContinue
+    }
+    if ($null -eq $systemMaven) {
+        throw 'Maven not found. Install Maven 3.9+ and put mvn on PATH, or place a copy under .tools/apache-maven-3.9.16.'
+    }
+    $mavenPath = $systemMaven.Source
+}
+
+# JDK 解析顺序：标准安装目录 -> JAVA_HOME -> PATH 中的 java。
+# 不再写死单一安装路径，换机器不必改脚本。
+$candidateJavaHomes = @()
+$standardJdk = Join-Path $env:ProgramFiles 'Java/jdk-21'
+if (Test-Path -LiteralPath (Join-Path $standardJdk 'bin/java.exe')) {
+    $candidateJavaHomes += $standardJdk
+}
+if ($env:JAVA_HOME -and (Test-Path -LiteralPath (Join-Path $env:JAVA_HOME 'bin/java.exe'))) {
+    $candidateJavaHomes += $env:JAVA_HOME
+}
+if ($candidateJavaHomes.Count -eq 0) {
+    throw 'JDK 21 not found. Set JAVA_HOME to a JDK 21 installation before running this script.'
+}
+$taskJavaHome = $candidateJavaHomes[0]
 $javaPath = Join-Path $taskJavaHome 'bin/java.exe'
 
 if ($SeedUsers -and ($Profile -ne 'mysql' -or $Persistence -ne 'none')) {
@@ -35,12 +62,6 @@ if ($Persistence -eq 'read' -and $TicketId -le 0) {
     throw 'Use -TicketId with the positive ID printed by the create command.'
 }
 
-if (!(Test-Path -LiteralPath $mavenPath)) {
-    throw 'Project-local Maven is missing. Use Maven 3.6.3 or newer to build day2/pom.xml.'
-}
-if (!(Test-Path -LiteralPath $javaPath)) {
-    throw 'JDK 21 was not found at Program Files/Java/jdk-21. Update taskJavaHome in this script to your JDK 21 directory.'
-}
 if (($Profile -eq 'mysql' -and !$PackageOnly) -or $CheckInsert -or $CheckUsers -or $CheckLogs -or $CheckPaging -or $CheckTimeline) {
     $localConfiguration = Join-Path $PSScriptRoot 'database-local.properties'
     if (!(Test-Path -LiteralPath $localConfiguration)) {
